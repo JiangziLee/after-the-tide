@@ -1,7 +1,7 @@
 {
   "name": "after-the-tide",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0-last-ferry.1",
   "type": "module",
   "scripts": {
     "dev": "vite",

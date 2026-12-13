@@ -72,3 +72,45 @@ export function sketch(id: string) {
  <path d="M43 25l6 3 6 -4M59 18l5 3 7 -3M80 26l4 3 6 -2" stroke-width="1.7"/></svg>`
 }
 export const logo = `<svg viewBox="0 0 52 58" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M18 40L22 19H30L34 40M19 19H33M21 16V10H31V16ZM18 10L26 4L34 10M26 4V0M3 9L17 13L3 17M49 9L35 13L49 17M21 26L31 23M20 33L32 29M24 40V36H28V40M1 40Q7 35 13 40T25 40T37 40T51 40M4 47Q9 43 14 47T26 47T38 47T48 47M11 53Q15 50 20 53T32 53T42 53"/></svg>`
+
+// The four pieces in the keeper's brass slide are controlled by the player's inscription.
+export function slides(tokens: string[]) {
+  const print = (i: number) => {
+    const c = tokens[i] === 'AI' ? '#fff5d2' : tokens[i] === 'RA' ? '#e86141' : '#7ca095'
+    const lamp = tokens[i + 1] === 'SU'
+    return `<g transform="translate(${i ? 239 : 81} 50)">
+  <circle r="40" stroke="#855437" fill="#092835" stroke-width="5"/>
+  <circle r="38" stroke="#efc581" fill="#21505a"/>
+  <circle r="33" stroke="#689390" stroke-dasharray="1 5"/>
+  <path stroke="#c7c5a6" d="M-26 17H26M-20 21H20M-12 25H8" opacity=".54"/>
+  ${
+    !tokens[i + 1]
+      ? '<path d="M0 -18V18M-18 0H18" stroke="#c9b389"/>'
+      : lamp
+        ? `
+  <path d="M-26 -16L-12 -10V-7L-26 -3M26 -16L12 -10V-7L26 -3" fill="${c}"/>
+  <path d="M-10 15L-6 -1H6L10 15ZM-10 -15L0 -23L10 -15Z" fill="#dec49b"/>
+  <path d="M-7 -14H7V-3H-7Z" fill="${c}"/>`
+        : `
+  <path d="M-24 6L-12 15H15L24 6" fill="${c}"/>
+  <path d="M-1 -22V3H-17ZM2 -15L17 3H2Z" fill="#f4e4bf"/>`
+  }
+  <circle r="44" fill="none" stroke="#cbae70" stroke-width="2"/></g>`
+  }
+  return `<svg class="slideArt" viewBox="0 0 320 100"><rect width="320" height="100" fill="#153d43"/>
+ <path d="M9 7H311V93H9Z M132 50H188M155 45L162 50L155 55" stroke="#b19763" fill="none"/>${print(0)}${print(2)}</svg>`
+}
+export function tideChart(values: number[], index: number) {
+  const y = 71 - values[index] * 16
+  return `<svg viewBox="0 0 320 82" class="slideArt">
+ <rect width="320" height="82" fill="#25444a"/>
+ <path d="M0 ${y}h320V82H0Z" fill="#4d8a86"/>
+ ${[1, 2, 3].map((h) => `<path d="M0 ${71 - h * 16}h320" stroke="#d8c295" opacity=".45" stroke-dasharray="3 5"/>`).join('')}
+ <path stroke="#efcc86" stroke-width="2" fill="none" d="M${values.map((v, i) => i * 40 + 26 + ' ' + (71 - v * 16)).join('L')}"/>
+ <circle cx="${index * 40 + 26}" cy="${y}" r="5" stroke="#fff3c1" fill="#d1583a" stroke-width="2"/>
+ <path d="M267 82V9H303V82" fill="#c8a16c"/><path d="M272 82V8H296V82" fill="#7d6045"/>
+ <circle cx="284" cy="39" r="10" stroke="#382f26" stroke-width="6" fill="none"/>
+ <circle cx="284" cy="39" r="10" stroke="#ffe3a0" stroke-width="3" fill="none"/>
+ <path d="M253 ${y}h67V82H253Z" fill="#48878c" opacity=".81"/>
+ </svg>`
+}

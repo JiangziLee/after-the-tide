@@ -1,6 +1,18 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { sites, type Place, bearing, delta, modern } from './game.ts'
+import {
+  sites,
+  type Place,
+  bearing,
+  delta,
+  modern,
+  story,
+  FINAL,
+  places,
+  stamps,
+  gateChoices,
+  ticket,
+} from './game.ts'
 import { script } from './art.ts'
 import { sea } from './sea.ts'
 
@@ -15,15 +27,15 @@ export function world(canvas: HTMLCanvasElement, onHit: (p: Place) => void, redr
   renderer.shadowMap.autoUpdate = false
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-10, 10, 7, -7, 0.1, 130)
-  const sun = new T.DirectionalLight(0xffe6bf, 2.35)
-  sun.position.set(-9, 15, 6)
+  const sun = new T.DirectionalLight(0xffe4ba, 2.5)
+  sun.position.set(-15, 22, 10)
   sun.castShadow = true
   sun.shadow.mapSize.set(2048, 2048)
-  Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 40 })
+  Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 54 })
   sun.shadow.normalBias = 0.014
   sun.shadow.bias = -0.00012
   const ocean = sea()
-  scene.add(sun, new T.HemisphereLight(0xfff7e2, 0x9bbdd0, 1.62), ocean)
+  scene.add(sun, new T.HemisphereLight(0xfff6ea, 0x8db7d1, 1.39), ocean)
   const shadow = new T.Mesh(
     new T.PlaneGeometry(36, 36),
     new T.ShadowMaterial({ opacity: 0.24, color: 0x032a39 }),
@@ -161,17 +173,10 @@ export function world(canvas: HTMLCanvasElement, onHit: (p: Place) => void, redr
     g.computeVertexNormals()
     layers.push(g)
   }
-  const heights: Record<Place, number> = {
-    light: 1.34,
-    rock: 1,
-    pine: 0.85,
-    ruin: 0.45,
-    pier: 0.48,
-    west: 0.65,
-    east: 0.63,
-  }
-  const sizes = [2.35, 2.4, 2.03, 1.03, 1.42, 1.91, 1.86]
-  const keys = Object.keys(sites) as Place[]
+  const keys = places
+  const heights = Object.fromEntries(keys.map((k) => [k, sites[k].h])) as Record<Place, number>
+  const sizes = keys.map((k) => sites[k].r)
+  const columns = new T.CylinderGeometry(0.5, 0.57, 1, 5)
   keys.forEach((id, j) => {
     const { x, z } = sites[id],
       h = heights[id],
@@ -212,7 +217,7 @@ export function world(canvas: HTMLCanvasElement, onHit: (p: Place) => void, redr
       const [X, , Z] = pt(0.93, 0)
       if (rnd() < 0.81)
         piece(
-          new T.CylinderGeometry(0.5, 0.57, 1, 5),
+          columns,
           X,
           h * 0.39,
           Z,
@@ -400,6 +405,298 @@ export function world(canvas: HTMLCanvasElement, onHit: (p: Place) => void, redr
   piece(spire, 0, 2.84, 0, 0.66, 0.31, 0.66, red)
   for (let i = 0; i < 4; i++) rocks(4.19 + i * 0.42, 0.68, 2.75, 0.67, 0.59 + rnd() * 0.48, 0.75)
   flush(past)
+  // Outer shore. Carved stone, brass and vermilion are shared by the old ferry guild.
+  const chalk = '#f6db9f',
+    ochre = '#d69a47',
+    rust = '#bc3925',
+    patina = '#287a77',
+    shade = '#344754'
+  const drum = (x: number, y: number, z: number, w: number, h: number, c: string) =>
+    piece(barrel, x, y, z, w, h, w, c)
+  function steps(x: number, y: number, z: number, w: number, n: number) {
+    for (let i = 0; i < n; i++) {
+      box(x, y + i * 0.11, z - i * 0.132, w, 0.22, 0.156, i % 3 === 0 ? chalk : '#d2ac75')
+      for (const side of [-1, 1])
+        box(x + side * w * 0.51, y + 0.085 + i * 0.11, z - i * 0.132, 0.077, 0.26, 0.15, ochre)
+    }
+  }
+  function vault(x: number, y: number, z: number, r: number, width: number) {
+    for (let j = 0; j < 13; j++) {
+      const a = ((j + 0.5) * pi) / 13
+      box(
+        x + r * cos(a),
+        y + r * sin(a),
+        z,
+        r * (j === 6 ? 0.44 : 0.32),
+        r * 0.277,
+        width,
+        j === 6 ? ochre : j % 2 ? chalk : '#deb980',
+        0,
+        a,
+      )
+    }
+  }
+  const bannerHolders: T.Vector3[] = []
+  function flag(x: number, y: number, z: number, h = 1.42) {
+    drum(x, y + h / 2, z, 0.044, h, wood)
+    drum(x, y + h, z, 0.084, 0.125, ochre)
+    bannerHolders.push(new T.Vector3(x, y + h - 0.08, z))
+  }
+  function warden(x: number, y: number, z: number, c: string) {
+    piece(unitPine, x, y + 0.24, z, 0.31, 0.56, 0.27, c)
+    drum(x, y + 0.05, z, 0.23, 0.09, coal)
+    piece(unitRock, x, y + 0.48, z, 0.253, 0.265, 0.265, c)
+    box(x, y + 0.46, z + 0.115, 0.119, 0.085, 0.055, shade)
+    box(x, y + 0.37, z, 0.26, 0.036, 0.25, ochre)
+    box(x + 0.17, y + 0.28, z, 0.022, 0.57, 0.022, wood)
+  }
+  const lensGroup = new T.Group()
+  for (const id of keys.slice(7)) {
+    const { x, z, h: y } = sites[id]
+    const plinth = (rise: number, w: number, d: number, c = chalk) =>
+      box(x, y + rise / 2, z, w, rise, d, c)
+    const small = id === 'trestle' || id === 'span'
+    if (small) {
+      for (const v of [-1, 1]) {
+        box(x + v * 0.95, y + 0.29, z, 0.56, 0.66, 0.83, shade)
+        steps(x + v * 0.96, y + 0.06, z + 0.99, 0.49, 6)
+        if (id === 'trestle') pine(x + v * 0.81, y, z - 0.48, 1.86)
+        else rocks(x + v * 0.82, y + 0.47, z - 0.46, 0.68, 1.14, 0.71)
+      }
+      vault(x, y, z, 0.76, 0.66)
+      box(x, y + 0.91, z, 2.59, 0.11, 0.78, id === 'span' ? chalk : wood)
+      for (let i = -6; i <= 6; i++) {
+        box(x + i * 0.19, y + 0.999, z, 0.17, 0.07, 0.71, id === 'span' ? ochre : '#b65c30')
+        box(x + i * 0.19, y + 1.12, z + 0.35, 0.039, 0.29, 0.04, coal)
+      }
+      box(x, y + 1.27, z + 0.35, 2.47, 0.05, 0.041, ochre)
+      warden(x + 0.39, y + 1.03, z, rust)
+    }
+    if (id === 'pearl' || id === 'ruby' || id === 'watch') {
+      const bright = id === 'pearl' ? cream : id === 'ruby' ? rust : patina
+      for (let i = 0; i < 4; i++)
+        drum(x, y + 0.08 + i * 0.145, z, 1.79 - 0.21 * i, 0.159, i % 2 ? chalk : ochre)
+      drum(x, y + 1.06, z, 0.98, 1.04, bright)
+      for (let i = 0; i < 10; i++) {
+        const a = (i * tau) / 10
+        box(x + 0.49 * sin(a), y + 1.07, z + 0.49 * cos(a), 0.085, 0.87, 0.095, chalk, a)
+      }
+      drum(x, y + 1.58, z, 1.29, 0.13, shade)
+      drum(x, y + 1.69, z, 1.15, 0.09, ochre)
+      for (const u of [-1, 1]) box(x + u * 0.38, y + 2, z, 0.086, 0.74, 0.085, shade)
+      const rim = new T.TorusGeometry(0.37, 0.055, 6, 28)
+      piece(rim, x, y + 2.09, z, 1, 1, 1, ochre)
+      const lens = new T.Mesh(
+        unitRock,
+        new T.MeshBasicMaterial({
+          color: id === 'ruby' ? 0xff4933 : id === 'pearl' ? 0xfff7c5 : 0x93ece0,
+        }),
+      )
+      lens.position.set(x, y + 2.09, z)
+      lens.scale.set(0.4, 0.51, 0.4)
+      lensGroup.add(lens)
+      piece(spire, x, y + 2.66, z, 1.19, 0.49, 1.19, bright)
+      drum(x, y + 2.97, z, 0.052, 0.32, ochre)
+      steps(x, y + 0.04, z + 1.19, 0.61, 5)
+    }
+    if (id === 'yard') {
+      for (let j = -1; j <= 1; j++) {
+        const X = x + j * 0.86
+        piece(unitRock, X, y + 0.22, z, 0.78, 0.52, 1.63, rust)
+        box(X, y + 0.38, z, 0.48, 0.08, 1.03, wood)
+        drum(X, y + 1.08, z, 0.042, 1.43, wood)
+        box(X + 0.19, y + 1.3, z, 0.33, 0.76, 0.032, j ? cream : rust, 0.1, -0.11)
+        box(X + 0.19, y + 1.25, z, 0.34, 0.085, 0.044, ochre)
+      }
+      for (let j = 0; j < 11; j++)
+        box(x, y + 0.06, z + 0.55 + j * 0.12, 1.93, 0.091, 0.11, j % 2 ? wood : '#a96540')
+    }
+    if (id === 'mist' || id === 'throat' || id === 'shoal') {
+      plinth(0.13, 2.41, 1.26, shade)
+      for (const u of [-1, 1]) {
+        const X = x + u * 0.81
+        for (let j = 0; j < 4; j++)
+          box(X, y + 0.37 + j * 0.39, z, 0.56, 0.38, 0.98, j % 2 ? chalk : '#d8b471')
+        box(X, y + 1.94, z, 0.72, 0.23, 1.11, ochre)
+        piece(spire, X, y + 2.24, z, 0.84, 0.43, 0.84, id === 'mist' ? patina : rust)
+        if (id === 'mist')
+          for (let i = 0; i < 3; i++)
+            drum(X + u * i * 0.17, y + 0.86, z + 0.54, 0.11, 1.36 - i * 0.33, shade)
+      }
+      vault(x, y + 1, z, 0.68, 0.75)
+      steps(x, y + 0.03, z + 1.32, 0.95, 5)
+      if (id === 'shoal')
+        for (let i = -5; i <= 5; i++)
+          piece(
+            new T.TorusGeometry(0.096, 0.023, 4, 9),
+            x + i * 0.14,
+            y + 0.67 + 0.013 * i * i,
+            z + 0.6,
+            1,
+            0.69,
+            1,
+            coal,
+            0,
+            0.19 * i,
+            0.52 * (i % 2),
+          )
+      if (id === 'throat')
+        piece(new T.TorusGeometry(0.16, 0.045, 5, 18), x, y + 0.48, z + 0.84, 1, 1, 1, ochre)
+    }
+    if (id === 'high' || id === 'low') {
+      steps(x, y + 0.07, z + 1.09, 1.42, 13)
+      for (const u of [-1, 1]) {
+        box(x + u * 0.73, y + 0.68, z - 0.28, 0.19, 1.39, 0.36, chalk)
+        for (let j = 0; j < 8; j++)
+          drum(x + u * 0.72, y + 0.16 + j * 0.25, z + 0.52, 0.177, 0.26, j % 2 ? cream : rust)
+      }
+      box(x, y + 1.5, z - 0.54, 1.64, 0.11, 0.64, shade)
+      warden(x, y + 1.54, z - 0.55, id === 'high' ? rust : patina)
+    }
+    if (id === 'register') {
+      for (let i = -2; i <= 2; i++) {
+        const H = 1.78 - 0.2 * Math.abs(i),
+          X = x + 0.51 * i
+        box(X, y + H / 2, z, 0.47, H, 0.35, i % 2 ? chalk : '#ca9962')
+        box(X, y + H, z, 0.54, 0.15, 0.49, patina)
+        for (let j = 0; j < 6; j++)
+          box(X, y + H - 0.29 - j * 0.149, z + 0.181, 0.22 + rnd() * 0.1, 0.041, 0.024, shade)
+      }
+      steps(x, y + 0.04, z + 1, 1.83, 6)
+      flag(x - 1.35, y, z)
+    }
+    if (id === 'teeth') {
+      for (let j = -4; j <= 4; j++)
+        piece(
+          unitPine,
+          x + j * 0.31,
+          y + 0.22,
+          z + sin(j) * 0.41,
+          0.62,
+          1.02 + rnd(),
+          0.61,
+          pick(slate),
+          j,
+          -0.32,
+        )
+    }
+    if (id === 'steps') {
+      house(x, y, z - 0.26, 1.07, 0.23, patina)
+      for (let i = 0; i < 12; i++) box(x, y + 0.08, z + i * 0.13, 1.65, 0.1, 0.12, wood)
+      for (let i = -1; i <= 1; i++) drum(x + 0.65 * i, y + 0.21, z + 1.41, 0.17, 0.45, shade)
+      flag(x - 0.97, y, z)
+    }
+  }
+  scene.add(lensGroup)
+  // Tide lines and coloured pennants tied to the same timber on both charts.
+  for (const [x, y, z] of [
+    [-1.16, 1.38, -3.58],
+    [-0.83, 0.51, 4.1],
+    [4.45, 0.91, -1.21],
+    [-4.33, 0.67, 3.91],
+    [5.43, 0.66, 3.8],
+    [0.46, 0.5, -0.35],
+  ]) {
+    flag(x, y, z, 1.06)
+    warden(x + 0.21, y, z, rust)
+  }
+  for (let i = 0; i < 14; i++) {
+    const a = (tau * i) / 14
+    box(0.58 * cos(a), 1.74, -4.4 + 0.58 * sin(a), 0.079, 0.52, 0.112, ochre, -a)
+  }
+  for (let j = 0; j < 8; j++)
+    box(-0.93 + 0.055 * j, 1.385, -3.8 + 0.1 * j, 0.32, 0.07, 0.092, chalk, 0.28)
+  for (const x of [-0.17, 0.67])
+    for (const z of [4.49, 6.27]) {
+      drum(x, 0.61, z, 0.15, 0.44, wood)
+      drum(x, 0.88, z, 0.18, 0.15, ochre)
+      drum(x, 1, z, 0.2, 0.09, coal)
+    }
+  for (const id of ['west', 'east', 'pier'] as const) {
+    const { x, z, h } = sites[id]
+    for (let i = 0; i < 6; i++)
+      box(
+        x - 0.17 + sin(i * 1.7) * 0.052,
+        h + 0.044,
+        z + 0.44 + 0.1 * i,
+        0.23,
+        0.043,
+        0.083,
+        chalk,
+        i * 0.18,
+      )
+  }
+  flush(scene)
+  // Brass sight rings, weathered painted arches and a mooring for the last passengers.
+  for (const p of ['mist', 'throat', 'shoal'] as const) {
+    const { x, z, h } = sites[p]
+    for (const u of [-1, 1]) {
+      const X = x + 0.81 * u
+      for (const rise of [0.31, 1.56, 1.78]) box(X, h + rise, z, 0.62, 0.08, 1.035, shade)
+      box(X, h + 0.93, z + 0.506, 0.32, 1.12, 0.036, p === 'throat' ? rust : patina)
+      box(X, h + 0.96, z + 0.535, 0.216, 0.216, 0.032, ochre, 0, 0.785)
+      box(X, h + 0.96, z + 0.558, 0.128, 0.128, 0.036, shade, 0, 0.785)
+    }
+    if (p === 'mist')
+      for (let i = 0; i < 5; i++)
+        pine(x - 1.26 + 0.135 * i, h, z - 0.33 - i * 0.12, 0.91 + 0.25 * sin(i * 2))
+    if (p === 'shoal')
+      for (let i = 0; i < 6; i++)
+        piece(
+          unitPine,
+          x - 1.54 + i * 0.14,
+          h - 0.14,
+          z + 0.65 - i * 0.17,
+          0.51,
+          1.26,
+          0.39,
+          shade,
+          0.2,
+          0.36,
+        )
+  }
+  for (const p of ['ruby', 'pearl', 'watch'] as const) {
+    const { x, z, h } = sites[p]
+    for (let j = 0; j < 12; j++) {
+      const a = (tau * j) / 12
+      box(x + 0.61 * sin(a), h + 1.66, z + 0.61 * cos(a), 0.058, 0.3, 0.05, ochre, a)
+      box(x + 0.61 * sin(a), h + 1.8, z + 0.61 * cos(a), 0.338, 0.026, 0.022, shade, a)
+    }
+    for (const side of [-1, 1]) {
+      const X = x + side * 0.86
+      box(X, h + 0.54, z, 0.18, 1.05, 0.18, shade)
+      box(X, h + 0.81, z + 0.03, 0.125, 0.51, 0.28, ochre)
+      piece(unitRock, X, h + 1.13, z, 0.24, 0.35, 0.21, cream)
+    }
+  }
+  for (const id of ['high', 'low'] as const) {
+    const { x, z, h } = sites[id]
+    for (let j = 0; j < 5; j++) {
+      const a = id === 'high' ? -1 : 1
+      box(x + a * 1.03, h + 0.12 + j * 0.18, z + 0.65 - j * 0.36, 0.32, 0.25 + j * 0.36, 0.25, shade)
+      box(x + a * 1.03, h + 0.29 + j * 0.36, z + 0.65 - j * 0.36, 0.38, 0.071, 0.33, ochre)
+    }
+    if (id === 'low') house(x - 0.62, h, z - 0.72, 0.62, 0.16, patina)
+  }
+  for (let i = 0; i < 3; i++) {
+    const x = -4.45 + i * 0.65
+    box(x, 0.34, 5.05, 0.58, 0.13, 0.36, wood)
+    drum(x, 0.29, 5.05, 0.076, 0.65, coal)
+  }
+  flush(scene)
+  // A pinewood bench on deck.
+  for (const k of [-1, 1]) box(k * 0.22, 0.45, -0.53, 0.044, 0.23, 0.05, wood)
+  box(0, 0.586, -0.53, 0.61, 0.054, 0.14, ochre)
+  const pennantGeometry = new T.PlaneGeometry(0.56, 0.265, 7, 2)
+  pennantGeometry.translate(0.28, -0.13, 0)
+  for (const position of bannerHolders) {
+    const flagMesh = new T.Mesh(
+      pennantGeometry,
+      new T.MeshStandardMaterial({ color: 0xd83e21, side: T.DoubleSide }),
+    )
+    flagMesh.position.copy(position)
+    scene.add(flagMesh)
+  }
   const ferry = new T.Group()
   piece(new T.CylinderGeometry(0.5, 0.36, 0.33, 8), 0, 0.15, 0, 0.84, 1, 1.85, '#713e2a')
   piece(barrel, 0, 0.32, 0, 0.85, 0.08, 1.85, cream)
@@ -505,6 +802,20 @@ export function world(canvas: HTMLCanvasElement, onHit: (p: Place) => void, redr
     m.updateMatrixWorld()
     targets.push(m)
   }
+  for (const p of keys.slice(7)) {
+    const { x, z, h, top, r } = sites[p]
+    const m = new T.Mesh(new T.CylinderGeometry(r * 0.34, r * 0.55, top - h, 8))
+    m.position.set(x, (h + top) / 2, z)
+    m.userData.site = p
+    m.updateMatrixWorld()
+    targets.push(m)
+  }
+  const tidalPost = new T.Group()
+  for (let i = 0; i < 4; i++) drum(10.18, 0.2 + i * 0.26, 3.05, 0.187, 0.27, i % 2 ? rust : cream)
+  piece(new T.TorusGeometry(0.147, 0.044, 6, 20), 10.16, 0.61, 3.17, 1, 1, 1, ochre)
+  flush(tidalPost)
+  scene.add(tidalPost)
+  let waterLine = 0
   const ray = new T.Raycaster()
   let w = 0,
     h = 0,
@@ -541,10 +852,24 @@ export function world(canvas: HTMLCanvasElement, onHit: (p: Place) => void, redr
     pitch = 0.665
     mag = 1
     aim.set(0, 1.36, 0)
+    if (act === 0 || act > FINAL) {
+      mag = Math.min(base / 20.75, (base * w) / h / 28)
+      aim.set(0, 1.02, 0)
+    }
+    if (act > 0 && act < FINAL) {
+      const list = act === 8 ? stamps : act === 7 ? gateChoices : story[act].traces.map((c) => c[0])
+      const xy = list.map((k) => sites[k])
+      const xs = xy.map((u) => u.x),
+        zs = xy.map((u) => u.z)
+      const mid = (vals: number[]) => (Math.min(...vals) + Math.max(...vals)) * 0.5
+      aim.set(mid(xs), 1.26, mid(zs))
+      const radius = Math.max(...xy.map((v) => Math.hypot(v.x - aim.x, v.z - aim.z)))
+      mag = Math.min(1.3, base / (radius * 1.78 + 8), (base * w) / h / (radius * 2 + 6))
+    }
   }
   function inspect(p: Place) {
     focus = p
-    mag = 1.72
+    mag = 1.95
     pitch = 0.55
     const s = sites[p],
       off = w > 760 ? (Math.min(225, w * 0.208) * base) / h / mag : 0
@@ -552,27 +877,35 @@ export function world(canvas: HTMLCanvasElement, onHit: (p: Place) => void, redr
   }
   function stage(a: number, old = false, animate = false) {
     act = a
-    glow.visible = a > 0
-    beam.visible = spot.visible = a === 1 || a === 2
+    glow.visible = a > 1
+    beam.visible = spot.visible = a === 2 || a === 3
+    sun.color.set(a >= 7 ? 0xffc684 : a >= 3 ? 0xffedd0 : 0xffe4ba)
+    sun.position.set(a >= 7 ? -20 : -15, a >= 7 ? 16 : 22, 10)
     past.visible = old
     today.visible = !old
     if (animate) {
       departing = performance.now()
       reset()
-      mag = 1.42
+      mag = 0.69
     }
     if (!a) departing = null
     for (const [p, board] of flags) {
-      board.visible = a === 3 || ['light', 'rock', 'pine'].includes(p) || (a > 0 && p === 'ruin')
+      board.visible =
+        a > FINAL ||
+        (story.slice(0, a + 1).some((t) => t.traces.some(([k]) => k === p)) &&
+          p !== 'west' &&
+          p !== 'east') ||
+        (a >= 2 && p === 'ruin')
       const mat = board.material as T.MeshBasicMaterial
       if (board.visible) {
-        mat.map = boardMap(a === 3 && !old ? modern(sites[p].word) : sites[p].word)
+        mat.map = boardMap(a > FINAL && !old ? modern(sites[p].word) : sites[p].word)
         mat.needsUpdate = true
       }
     }
     renderer.shadowMap.needsUpdate = true
   }
-  let startX = 0,
+  let pan = false,
+    startX = 0,
     startY = 0,
     lastX = 0,
     lastY = 0,
@@ -580,6 +913,7 @@ export function world(canvas: HTMLCanvasElement, onHit: (p: Place) => void, redr
     moved = false
   canvas.onpointerdown = (e) => {
     if (focus) return
+    pan = e.shiftKey || e.button === 2
     canvas.setPointerCapture(e.pointerId)
     held = true
     moved = false
@@ -596,7 +930,12 @@ export function world(canvas: HTMLCanvasElement, onHit: (p: Place) => void, redr
       return
     }
     if (Math.hypot(e.clientX - startX, e.clientY - startY) > 4) moved = true
-    if (moved) {
+    if (moved && pan) {
+      const u = ((e.clientX - lastX) * base) / h / mag,
+        v = ((e.clientY - lastY) * base) / h / mag / sin(pitch)
+      aim.x = T.MathUtils.clamp(aim.x - u * cos(yaw) - v * sin(yaw), -12, 12)
+      aim.z = T.MathUtils.clamp(aim.z + u * sin(yaw) - v * cos(yaw), -12, 12)
+    } else if (moved) {
       yaw -= (e.clientX - lastX) * 0.006
       pitch = T.MathUtils.clamp(pitch + (e.clientY - lastY) * 0.004, 0.34, 1.19)
       canvas.style.cursor = 'grabbing'
@@ -604,6 +943,7 @@ export function world(canvas: HTMLCanvasElement, onHit: (p: Place) => void, redr
     lastX = e.clientX
     lastY = e.clientY
   }
+  canvas.oncontextmenu = (e) => e.preventDefault()
   canvas.onpointercancel = () => (held = false)
   canvas.onpointerup = (e) => {
     if (!held) return
@@ -613,7 +953,7 @@ export function world(canvas: HTMLCanvasElement, onHit: (p: Place) => void, redr
     if (!moved && p) onHit(p)
   }
   function scale(v: number) {
-    mag = T.MathUtils.clamp(mag * v, 0.72, 2.25)
+    mag = T.MathUtils.clamp(mag * v, 0.4, 2.6)
   }
   canvas.addEventListener(
     'wheel',
@@ -623,6 +963,33 @@ export function world(canvas: HTMLCanvasElement, onHit: (p: Place) => void, redr
     },
     { passive: false },
   )
+  // The ticket records shore signals. The boat remains in the sheltered inner bay.
+  const signalTexture = document.createElement('canvas')
+  signalTexture.width = signalTexture.height = 128
+  const ctx = signalTexture.getContext('2d')!
+  const halo = ctx.createRadialGradient(64, 64, 0, 64, 64, 64)
+  halo.addColorStop(0, '#fffce4')
+  halo.addColorStop(0.1, '#ffe7abf2')
+  halo.addColorStop(0.28, '#ffb44280')
+  halo.addColorStop(1, '#ffaf2400')
+  ctx.fillStyle = halo
+  ctx.fillRect(0, 0, 128, 128)
+  const texture = new T.CanvasTexture(signalTexture)
+  const relay = ticket.map((p) => {
+    const q = sites[p]
+    const star = new T.Sprite(
+      new T.SpriteMaterial({
+        map: texture,
+        blending: T.AdditiveBlending,
+        depthTest: false,
+        depthWrite: false,
+      }),
+    )
+    star.position.set(q.x, q.h + (p === 'throat' ? 1.67 : 2.08), q.z)
+    star.renderOrder = 3
+    scene.add(star)
+    return star
+  })
   const crossing = new T.CubicBezierCurve3(
     new T.Vector3(1.23, 0, 5.68),
     new T.Vector3(1.35, 0, 7.84),
@@ -640,9 +1007,8 @@ export function world(canvas: HTMLCanvasElement, onHit: (p: Place) => void, redr
     return w
   })
   const project = (p: Place) => {
-    const s = sites[p],
-      elev = { rock: 3.51, light: 5.18, pine: 2.98, ruin: 1.52, pier: 1.93, west: 1.86, east: 2.12 }
-    const v = new T.Vector3(s.x, elev[p], s.z).project(camera)
+    const s = sites[p]
+    const v = new T.Vector3(s.x, s.top, s.z).project(camera)
     return { x: ((v.x + 1) * w) / 2, y: ((1 - v.y) * h) / 2 }
   }
   let last = performance.now()
@@ -654,11 +1020,16 @@ export function world(canvas: HTMLCanvasElement, onHit: (p: Place) => void, redr
     last = now
     ocean.material.uniforms.time.value = t
     const f = 1 - Math.exp(-dt * 9)
+    ocean.position.y += (waterLine - ocean.position.y) * f
+    shadow.position.y = ocean.position.y + 0.006
+    tidalPost.position.y = -waterLine * 2.8
     if (departing !== null) {
-      const remaining = Math.max(0, 1 - (now - departing) / 5100)
-      mag = 1 + 0.42 * remaining
-      aim.set(0, 1.36 - 3.6 * remaining, 0)
-      if (now - departing > 5400) departing = null
+      const elapsed = now - departing
+      const emerge = T.MathUtils.smoothstep(elapsed, 2350, 3330)
+      const follow = 1 - T.MathUtils.smoothstep(elapsed, 3750, 8380)
+      mag = 0.69 + 0.06 * emerge + 0.67 * emerge * follow
+      aim.set(-1 * emerge * follow, 1.08, 4.68 * emerge * follow)
+      if (elapsed > 8500) departing = null
     }
     angle += (yaw - angle) * f
     tilt += (pitch - tilt) * f
@@ -672,9 +1043,18 @@ export function world(canvas: HTMLCanvasElement, onHit: (p: Place) => void, redr
       .add(center)
     camera.lookAt(center)
     camera.updateMatrixWorld()
-    const k = act !== 3 ? 0 : departing === null ? 1 : T.MathUtils.smoothstep(now - departing, 0, 5400)
+    const k =
+      act <= FINAL ? 0 : departing === null ? 1 : T.MathUtils.smoothstep(now - departing, 3100, 8500)
+    relay.forEach((lamp, i) => {
+      const age = departing === null ? 5000 : now - departing - 350 - i * 770
+      lamp.visible = act > FINAL && !past.visible && age > 0
+      if (!lamp.visible) return
+      const pulse = 1 - T.MathUtils.smoothstep(age, 80, 1350)
+      lamp.scale.setScalar(1.43 + 2.26 * pulse + 0.14 * sin(t * 3 + i))
+      lamp.material.opacity = 0.73 + 0.27 * pulse
+    })
     ferry.position.copy(crossing.getPoint(k))
-    ferry.position.y = 0.04 + 0.043 * sin(2.1 * t)
+    ferry.position.y = ocean.position.y + 0.04 + 0.043 * sin(2.1 * t)
     const tangent = crossing.getTangent(k)
     ferry.rotation.set(0.036 * sin(t * 2), Math.atan2(-tangent.x, -tangent.z), 0.04 * cos(1.62 * t))
     wake.forEach((w, i) => {
@@ -693,6 +1073,13 @@ export function world(canvas: HTMLCanvasElement, onHit: (p: Place) => void, redr
       b.position.set(x + sin(a) * 1.6, y + sin(t * 1.5 + i) * 0.11, z + cos(a) * 0.95)
       b.rotation.set(0, a - pi / 2, 0.32 * sin(a))
     })
+    const fabric = pennantGeometry.attributes.position
+    for (let i = 0; i < fabric.count; i++) {
+      const a = fabric.getX(i)
+      fabric.setZ(i, 0.22 * a * sin(13 * a - t * 4.2) + 0.08 * a)
+    }
+    fabric.needsUpdate = true
+    lensGroup.children.forEach((m, i) => (m.rotation.y = t * 0.88 + i))
     renderer.render(scene, camera)
     redraw()
   }
@@ -703,6 +1090,20 @@ export function world(canvas: HTMLCanvasElement, onHit: (p: Place) => void, redr
     reset,
     inspect,
     scale,
+    all: () => {
+      reset()
+      aim.set(0, 1.3, 0)
+      mag = Math.min(base / 24, (base * w) / h / 30)
+    },
+    target: (p: Place) => {
+      focus = undefined
+      const q = sites[p]
+      aim.set(q.x, 1.32, q.z)
+      mag = 1.16
+    },
+    water: (level: number) => {
+      waterLine = level
+    },
     get angle() {
       return angle
     },

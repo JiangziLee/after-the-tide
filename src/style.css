@@ -898,3 +898,329 @@ button.primary svg {
     font-size: 12px;
   }
 }
+
+/* Last Ferry — a narrow brass chart rule and a fold-out folio */
+[hidden] {
+  display: none !important;
+}
+.grain {
+  background:
+    linear-gradient(0deg, #031e29e8, transparent 22%, transparent 83%, #05273591),
+    radial-gradient(ellipse at 49% 43%, transparent 39%, #00203355);
+}
+.voyages,
+.stub {
+  border: 1px solid #f6dfa98c;
+  background: #0d3440e0;
+  color: #f9e7bd;
+  box-shadow: 0 4px 14px #051e2833;
+}
+.voyages {
+  height: 43px;
+  padding: 0 15px;
+  border-radius: 4px;
+  font-size: 14px;
+}
+.voyages:hover {
+  background: #266069;
+}
+.stub {
+  position: absolute;
+  left: 3%;
+  top: 18%;
+  max-width: 240px;
+  padding: 13px 18px;
+  border-radius: 3px;
+  pointer-events: auto;
+}
+.stub p {
+  margin: 4px 0;
+}
+.stub small,
+.stub .link {
+  color: var(--gold);
+}
+.stub .link {
+  margin: 4px 0;
+}
+.pin .script {
+  height: 22px;
+  width: auto;
+  max-width: 112px;
+}
+.pin {
+  min-width: 63px;
+  letter-spacing: 0.06em;
+}
+.goal small {
+  color: var(--gold);
+  font: 16px Georgia;
+  letter-spacing: 0.13em;
+}
+.rail {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 10px;
+  gap: 6px;
+}
+.rail i {
+  width: 15px;
+  height: 3px;
+  background: #ffe9bf52;
+}
+.rail i:nth-child(3),
+.rail i:nth-child(7) {
+  margin-right: 6px;
+}
+.rail i.lit {
+  background: #f6c27b;
+}
+.rail i.active {
+  background: #fff0d3;
+  box-shadow: 0 0 6px #ffd16c;
+}
+.tools .round:first-child {
+  font-size: 12px;
+}
+.paper {
+  width: min(460px, 94vw);
+  scrollbar-width: thin;
+}
+.paper h2 {
+  margin: 2px 0 14px;
+  padding-bottom: 12px;
+}
+.paper p {
+  line-height: 1.75;
+}
+.paper .letter {
+  margin-top: 12px;
+}
+.item {
+  border-top: 1px solid #7b694738;
+  padding: 12px 0;
+}
+.item p {
+  font-size: 14px;
+  margin: 6px 0;
+}
+.item small {
+  display: block;
+  margin-top: 5px;
+}
+.listen {
+  color: var(--rust);
+  font:
+    15px Georgia,
+    sans-serif;
+  gap: 6px;
+  border-radius: 4px;
+  padding: 6px 9px;
+  background: #ebd7ae52;
+}
+.listen:hover,
+.listening button:hover {
+  background: #e3ca97;
+}
+.inscription {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.inscription .script {
+  width: auto;
+  height: 24px;
+}
+.lex {
+  min-height: 69px;
+}
+.lex button:hover {
+  color: #b6532b;
+}
+.tabs,
+.dial,
+.listening {
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  gap: 7px;
+  margin: 12px auto;
+}
+.tabs button,
+.dial button,
+.listening button {
+  font-size: 14px;
+  flex: 1;
+  background: #89612810;
+  border: 1px solid #96764445;
+  padding: 8px 2px;
+}
+.tabs button.chosen,
+.dial button.chosen {
+  color: var(--paper);
+  background: var(--ink);
+}
+.dial button,
+.listening button {
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.dial button b {
+  background: linear-gradient(#6bb7ac, #2e7177);
+  width: 64%;
+  border-top: 2px solid #99d5c3;
+}
+.dial button.chosen small {
+  color: var(--gold);
+}
+.dial button:hover,
+.tabs button:hover {
+  outline: 1px solid #816638;
+}
+.answer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 7px auto;
+  gap: 8px;
+  border-top: 1px solid #8a784b38;
+  padding-top: 7px;
+}
+.answer small {
+  font-size: 14px;
+  line-height: 1.55;
+}
+.answer .row {
+  gap: 6px;
+}
+.answer .field,
+.tile {
+  width: 66px;
+  height: 54px;
+}
+.field .script,
+.tile .script {
+  max-width: 58px;
+  height: 22px;
+}
+.stampMark {
+  color: var(--rust);
+  border: 1px solid currentColor;
+  width: max-content;
+  padding: 5px 13px;
+  letter-spacing: 0.14em;
+  font: 14px var(--serif);
+  transform: rotate(-2deg);
+}
+.paper .storyline {
+  font: 18px/1.85 var(--serif);
+  margin: 20px auto;
+}
+details {
+  border-bottom: 1px solid #ac98664a;
+  padding: 8px 2px;
+}
+details summary {
+  margin: 0;
+  font-size: 14px;
+  color: #784628;
+}
+.future {
+  font: 14px/1.8 var(--serif);
+  opacity: 0.7;
+}
+.dest .link {
+  margin: 0;
+}
+.view-discovery h3 {
+  margin: 21px 0 0;
+}
+@media (max-height: 780px) {
+  .paper p {
+    margin: 9px 0;
+    line-height: 1.6;
+  }
+  .view-desk .sketch {
+    max-height: 125px;
+  }
+  .view-desk .photo {
+    margin-bottom: 14px;
+  }
+  .answer .field,
+  .tile {
+    height: 48px;
+    width: 60px;
+  }
+  .rail {
+    margin-bottom: 6px;
+  }
+}
+@media (max-width: 960px) {
+  .voyages {
+    width: 39px;
+    font-size: 0;
+    gap: 0;
+  }
+  .stub {
+    top: 13%;
+    max-width: 185px;
+  }
+  .stub p {
+    font-size: 13px;
+  }
+}
+.slideArt {
+  display: block;
+  width: 100%;
+  height: 98px;
+  margin: 10px 0;
+  background: #153d43;
+  border: 2px solid #967447;
+  border-radius: 3px;
+}
+.sample {
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.boarding {
+  display: flex;
+  justify-content: space-evenly;
+  gap: 12px;
+  padding: 15px 5px;
+  margin: 14px 0;
+  border-block: 2px dashed #ad875d;
+  background: #efe3bd;
+}
+.boarding > div {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  color: var(--rust);
+  width: 30%;
+}
+.boarding .script {
+  max-width: 95%;
+  height: 21px;
+}
+.boarding strong {
+  font: 600 15px var(--serif);
+}
+.speaking {
+  animation: reading 0.62s ease-out;
+}
+@keyframes reading {
+  0%,
+  40% {
+    color: #a63618;
+    background: #efcc86;
+    box-shadow: 0 0 0 4px #bd774333;
+  }
+}
+@media (max-height: 780px) {
+  .slideArt {
+    height: 72px;
+  }
+  .answer .row {
+    gap: 4px;
+  }
+}

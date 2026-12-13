@@ -6,19 +6,31 @@ import {
   roots,
   gloss,
   sites,
-  evidence,
+  places,
   villages,
+  story,
+  diary,
+  readings,
+  levels,
+  gateChoices,
+  stamps,
+  FINAL,
   known,
+  confirmed,
+  chapter,
+  solution,
   solve,
-  surveyed,
-  pairs,
+  missing,
+  done,
+  clues,
   modern,
-  tasks,
+  ipa,
   delta,
   type Place,
   type Root,
 } from './game.ts'
-import { icon, logo, script, sketch, text } from './art'
+import { readAloud, stopReading } from './speech'
+import { icon, logo, script, sketch, text, slides, tideChart } from './art'
 import { world } from './world'
 import { sound, rustle } from './sound'
 
@@ -41,7 +53,7 @@ function save() {
     saved = false
   }
 }
-type Panel = 'help' | 'notes' | 'one' | 'two' | 'three' | 'ending' | 'post' | 'restart' | Place
+type Panel = 'help' | 'notes' | 'desk' | 'discovery' | 'index' | 'ending' | 'post' | 'restart' | Place
 let panel: Panel | null = null,
   previous: Panel | null = null,
   old = false,
@@ -62,7 +74,6 @@ const button = (a: string, content: string, cls = '', label = '') =>
 const round = (a: string, i: string, label: string) => button(a, icon(i), 'round', label)
 const action = (a: string, label: string) => button(a, label + icon('arrow'), 'primary')
 const number = (i: number) => String(i).padStart(2, '0')
-const chapter = ['第一幕', '第二幕', '第三幕', '终章']
 function startWorld() {
   try {
     return world($<HTMLCanvasElement>('canvas'), visit, draw)
@@ -73,7 +84,7 @@ function startWorld() {
   }
 }
 const worldView = startWorld()
-const guide = () => s.act === 2 && !s.aligned && !panel
+const guide = () => s.step === FINAL && !s.aligned && !panel
 let pins: { el: HTMLElement; p: Place }[] = []
 function draw() {
   const needle = $('#needle')
@@ -81,7 +92,8 @@ function draw() {
   if (panel || sailing) return
   for (const { el, p } of pins) {
     const { x, y } = worldView.project(p)
-    el.style.left = Math.round(x) + 'px'
+    el.hidden = x < 0 || x > innerWidth || y < 15 || y > innerHeight + 15
+    el.style.left = Math.round(Math.max(73, Math.min(innerWidth - 73, x))) + 'px'
     el.style.top = Math.round(Math.max(79, y - 5)) + 'px'
   }
   if (guide()) {
@@ -95,7 +107,7 @@ function draw() {
   }
 }
 function pin(p: Place, html: string, label: string, kind = '') {
-  const seen = s.seen.includes(p)
+  const seen = s.visited[s.step]?.includes(p)
   markers.insertAdjacentHTML(
     'beforeend',
     button('visit:' + p, html + '<em></em>', `pin ${kind} ${seen ? 'seen' : ''}`, label),
@@ -110,194 +122,304 @@ function compass() {
  <path d="M0 -28L6 5L0 1L-6 5Z" fill="#e8af5d"/><path d="M0 26L6 5L0 1L-6 5Z" fill="currentColor"/>
  <circle r="3" fill="#204249" stroke="currentColor"/></svg></button>`
 }
+let tab = 0
+const current = () => story[s.step]
+const record = (p: Place) => clues(s).find(([k]) => k === p)
+const areas = [
+  '比对弯岸',
+  '给照片题名',
+  '调校航灯',
+  '拼回口信',
+  '校准潮盘',
+  '叠合测绘纸',
+  '更换塔牌',
+  '核对船规',
+  '核验船票',
+  '登记末班船',
+]
+const caption = () => number(s.step + 1) + '　/　10　 ·　 ' + diary[chapter(s.step)]
+const listen = (word: string) =>
+  button('say:' + word, icon('sound') + ` /${ipa(word)}/`, 'listen', '试听 ' + word)
+const revisit = () => s.step === FINAL && s.aligned
+function mapTask() {
+  if (done(s)) {
+    for (const p of ['rock', 'pine', 'light', 'ruin', 'west', 'east', 'watch', 'teeth'] as Place[])
+      pin(p, old ? sites[p].word : modern(sites[p].word), sites[p].name, 'names')
+    return '末班渡船已靠岸'
+  }
+  if (guide()) return '让双石与旧画中的村庄对齐'
+  if (missing(s)) {
+    for (const [p, w] of clues(s)) pin(p, w ? script(w) : sites[p].name, sites[p].name)
+    return [
+      '比对两处海湾的刻字',
+      '查访石塔与两座桥',
+      '辨认三块彩釉铭牌',
+      '采集报站的三个声音',
+      '读出水尺上的潮向',
+      '寻找铜管与新旧塔名',
+      '比较两种石头的名字',
+      '查对水道上的禁令',
+      '收集船票上的三枚印',
+      '调查两座村庄',
+    ][s.step]
+  }
+  if (s.step === 7 && !s.gate) {
+    for (const p of gateChoices) pin(p, sites[p].name, sites[p].name)
+    return '选择允许靠泊的水道'
+  }
+  if (s.step === 8) {
+    for (const p of stamps) {
+      const n = s.stamp.indexOf(p)
+      pin(p, (n < 0 ? '' : n + 1 + ' · ') + sites[p].name, sites[p].name, n < 0 ? '' : 'accent')
+    }
+    return s.stamp.length === 3 ? '核对验票顺序' : '按出港顺序点选三枚印'
+  }
+  pin(current().desk, icon(s.step === FINAL ? 'ship' : 'case') + areas[s.step], areas[s.step], 'accent')
+  return areas[s.step]
+}
 function renderHUD() {
   pins = []
   markers.innerHTML = ''
   document.body.classList.toggle('blocked', !!panel)
-  if (sailing) {
-    hud.innerHTML = '<div class="sailing">末 班 渡 船　·　启 航</div>'
+  if (panel) {
+    hud.innerHTML = ''
     return
   }
-  const n = evidence.filter((p) => s.seen.includes(p)).length
-  const objective = [
-    n < 3 ? '调查三处地名铭牌' : '为遗址中的旧照片题名',
-    '打开灯光下的测绘档案',
-    !s.aligned ? '转动群岛，让双石正对画中村庄' : !s.port ? '选定旧画中的村庄' : '在渡船站修复航线',
-    '切换年代，重读群岛的名字',
-  ][s.act]
-  if (!panel) {
-    if (s.act === 3) {
-      for (const p of Object.keys(sites) as Place[])
-        if (sites[p].word) pin(p, old ? sites[p].word : modern(sites[p].word), sites[p].name, 'names')
-    } else if (s.act === 0) {
-      for (const p of evidence) pin(p, script(sites[p].word), `调查${sites[p].name}`)
-      if (n === 3) pin('ruin', icon('photo') + '旧照片', '查看旧照片', 'accent')
-    } else if (s.act === 1) pin('ruin', icon('case') + '测绘档案', '打开档案箱', 'accent')
-    else if (s.aligned) {
-      for (const p of villages)
-        pin(
-          p,
-          icon(s.port === p ? 'check' : 'pin') + sites[p].name,
-          sites[p].name,
-          s.port === p ? 'accent' : '',
-        )
-      if (s.port) pin('pier', icon('ship') + '渡船站', '渡船站', 'accent')
-    }
+  if (sailing) {
+    hud.innerHTML = '<div class="sailing">赤釉台　·　出港信号</div>'
+    return
   }
-  hud.innerHTML = `
- <header><div class="brand">${logo}<div><h1>潮汐之后</h1><span>AFTER THE TIDE</span></div></div>
- <nav>${round('sound', s.muted ? 'mute' : 'sound', s.muted ? '开启声音' : '关闭声音')}${round('help', 'help', '调查指南')}
- ${button('notes', icon('book') + '田野笔记' + `<b>${known(s).length}/5</b>`, 'notebook')}</nav></header>
+  const objective = mapTask(),
+    n = s.step
+  const rail = done(s)
+    ? ''
+    : story
+        .map((t, i) => `<i class="${i < n ? 'lit' : i === n ? 'active' : ''}" title="${t.title}"></i>`)
+        .join('')
+  hud.innerHTML = `<header><div class="brand">${logo}<div><h1>潮汐之后</h1><span>THE LAST FERRY</span></div></div>
+ <nav>${round('sound', s.muted ? 'mute' : 'sound', s.muted ? '开启环境声' : '关闭环境声')}${round('help', 'help', '调查指南')}
+ ${button('index', icon('ship') + '航程', 'voyages', '调查航程')}${button('notes', icon('book') + '田野笔记' + `<b>${known(s).length}/18</b>`, 'notebook')}</nav></header>
  ${compass()}
- <div class="tools">${round('in', 'plus', '放大')}${round('out', 'minus', '缩小')}${round('reset', 'focus', '恢复视角')}</div>
+ <div class="tools">${button('all', '全图', 'round', '俯瞰全部岛屿')}${round('in', 'plus', '放大')}${round('out', 'minus', '缩小')}${round('reset', 'focus', '回到本次调查')}</div>
  ${
    guide()
-     ? `<aside class="print"><small>旧村风景　/　航线图背面</small>${sketch('old')}<p>双石在屋后，灯塔在右。<br>今天的树林未必还在原处。</p>
- <div class="meter"><i id="match"></i></div><div class="row">${round('turnL', 'left', '向左转动')}${button('align', '转动群岛')}${round('turnR', 'right', '向右转动')}</div></aside>`
+     ? `<aside class="print"><small>画匣　/　大潮前</small>${sketch('old')}<p>双石正对屋脊，灯塔在右。<br>拖动海面，找回画家的视角。</p><div class="meter"><i id="match"></i></div>
+ <div class="row">${round('turnL', 'left', '左转')}${button('align', '对齐')}${round('turnR', 'right', '右转')}</div></aside>`
      : ''
  }
+ ${n === 8 && !missing(s) ? `<aside class="stub"><small>出港联　/　沿途验票</small><p>${s.stamp.map((p) => sites[p].name).join(' → ') || '灯色 → 水道 → 塔'}</p>${button('undo', '撤销末印', 'link')}</aside>` : ''}
  <footer>
  ${
-   s.act === 3
-     ? `<div class="row endingButtons">${button('era', old ? '旧图　·　切至今名' : '今图　·　切至旧名')}${button('ending', '航行手记')}</div>`
-     : `<div class="chapter"><i></i>${chapter[s.act]}　·　${['地名的秘密', '声音的漂流', '消失的村庄'][s.act]}<i></i></div>`
+   done(s)
+     ? `<div class="row endingButtons">${button('era', old ? '旧图 · 切至今名' : '今图 · 切至旧名')}${button('ending', '航行手记')}${button('post', '语言学后记')}</div>`
+     : `<div class="rail">${rail}</div><div class="chapter"><i></i>${number(n + 1)}　·　${current().title}<i></i></div>`
  }
- ${button('goal', objective + (s.act === 0 && n < 3 ? `<span class="progress">${[0, 1, 2].map((i) => `<i class="${i < n ? 'full' : ''}"></i>`).join('')}</span>` : ''), 'goal')}
- <div class="controls">${s.act === 0 && n === 0 ? '拖动旋转　·　滚轮缩放　·　点击铭牌' : '纳拉群岛　 /　 NARA ISLES'}</div></footer>`
+ ${button('goal', objective + (missing(s) && !guide() ? `<small>${s.visited[n].length} / ${clues(s).length}</small>` : ''), 'goal')}
+ <div class="controls">${n === 0 ? '拖动旋转　·　滚轮缩放　·　点击铭牌' : done(s) ? '松影群岛　·　NARA' : diary[chapter(n)] + '　/　点任务查线索'}</div></footer>`
   draw()
 }
-function guess(r: Root) {
-  return s.guesses[r] || '待推测'
-}
 function lex(r: Root) {
-  const fixed = s.act >= 2 || (s.act === 1 && r !== 'TU')
-  return `<div class="lex">${text(r)}${
-    fixed
-      ? `<strong>${gloss[r]}</strong><span class="seal">已证</span>`
-      : `<select aria-label="${r} 的含义" data-root="${r}"><option value="">待推测</option>${Object.values(
-          gloss,
-        )
-          .map((g) => `<option ${s.guesses[r] === g ? 'selected' : ''}>${g}</option>`)
-          .join('')}</select>`
-  }</div>`
+  return `<div class="lex">${button('say:' + r, text(r), '', '试听 ' + r)}${confirmed(s, r) ? `<strong>${gloss[r]}</strong><span class="seal">已证</span>` : `<select aria-label="${r} 的释义" data-root="${r}"><option value="">待推测</option>${roots.map((k) => `<option ${s.guesses[r] === gloss[k] ? 'selected' : ''}>${gloss[k]}</option>`).join('')}</select>`}</div>`
 }
-function entry(p: Place) {
-  const site = sites[p],
-    word = site.word
-  return `<div class="entry">${sketch(p)}<div><b>${site.name}</b><div>${word}</div><small>${word
-    .split('·')
-    .map((r) => guess(r as Root))
-    .join(' · ')}</small></div></div>`
+const glossWord = (w: string) =>
+  w
+    .split(/[ ·]/)
+    .map(
+      (r) =>
+        s.guesses[
+          (({ DA: 'TA', DU: 'TU', ŠI: 'KI' } as Record<string, string>)[r] as Root) || (r as Root)
+        ] || '？',
+    )
+    .join(' · ')
+function entry(n: number, p: Place) {
+  const [, w, note] = story[n].traces.find(([k]) => k === p)!
+  return `<article class="item"><div class="spread"><strong>${sites[p].name}　${w}</strong>${w ? listen(w) : ''}</div>${w ? `<small>${glossWord(w)}</small>` : ''}<p>${note || sites[p].note}</p></article>`
+}
+function history() {
+  return story
+    .slice(0, s.step)
+    .map(
+      (t, i) =>
+        `<details><summary>${number(i + 1)}　${t.title}</summary><p>${t.discovery}</p><div class="letter">${t.rule}</div>${t.traces.map(([p]) => entry(i, p)).join('')}</details>`,
+    )
+    .join('')
 }
 function notes() {
   const rs = known(s)
-  return `<p>纳拉语地名常由两段组成。选一个暂定释义，所有记录会跟着更新。</p>
- <div class="lexicon">${rs.map(lex).join('')}</div>
- ${rs.length ? '' : '<div class="empty">还没有拓片。点击群岛上方的文字，收集第一条线索。</div>'}
- ${rs.length ? '<h3>地貌记录</h3>' : ''}
- ${evidence
-   .filter((p) => s.seen.includes(p))
-   .map(entry)
-   .join('')}
- ${s.act ? entry('ruin') : ''}
- ${s.traced ? `<h3>聚落图例</h3>${sketch('village')}<p>TU　·　${guess('TU')}</p>` : ''}
- ${s.act > 1 ? '<h3>校订记录</h3><p>KA·TA → KA·DA　　TA → TA<br>KA·TU → KA·DU　　TU → TU</p><p>夹在两个元音之间的 T 变成了 D。词首的 T 保持原样。</p>' : ''}
- ${s.act === 3 ? entry('west') + entry('east') : ''}
- ${action('close', previous ? '返回调查' : '回到群岛')}`
+  const top = `<div class="tabs">${['词典', '本段拓片', '旧案'].map((v, i) => button('tab:' + i, v, i === tab ? 'chosen' : '')).join('')}</div>`
+  const body =
+    tab === 0
+      ? `<p>点字形可试听。为新词写下猜想，破译后会按证据修订。</p><div class="lexicon">${rs.map(lex).join('')}</div>`
+      : tab === 1
+        ? (s.visited[s.step] || []).map((p) => entry(s.step, p)).join('')
+        : history()
+  return top + (body || '<p>这一页还是空的。</p>') + action('close', previous ? '回到调查' : '合上笔记')
 }
-const hints = [
-  [
-    '找出两个海湾共有的那一段，再比较岩柱和灯塔的名字。',
-    '地貌写在前面，建筑写在后面。松林湾的前半段和灯塔的后半段能拼在一起。',
-    '松林是 MI，塔是 TA。',
-  ],
-  [
-    '对比单独的 TA 和 KA·TA。发生变化的是哪一个字母？',
-    '读过分隔点，把两个部分连起来看。T 的左右是否都有元音？',
-    '两个元音之间的 T 变成 D，开头的 T 保持原样。试试 T、D、T。',
-  ],
-  [
-    '看旧画中屋后的树和双石的位置，别被今天的松林误导。',
-    '双石正下方是西村。旧名取松林的词根，加上村庄。',
-    '西村原名 MI·TU。现代拼法里，I 和 U 中间的 T 变成 D。',
-  ],
-]
-function feedback() {
-  const level = Math.min(3, Math.max(hint, s.slips[s.act] - 1))
-  return `<div class="feedback" role="status">${error ? `<p class="error">${error}</p>` : ''}
- ${level ? `<p>提示 ${level}　${hints[s.act][level - 1]}</p>` : ''}</div>
- <div class="row verify">${button('hint', level === 3 ? '已展开提示' : '查看提示', 'link')}${action('solve', ['确认题名', '校验记录', '恢复航线'][s.act])}</div>`
-}
-function field(i: number) {
-  const v = s.drafts[s.act][i]
-  return button(
-    'slot:' + i,
-    v ? text(v) : '<span>?</span>',
-    `field ${i === slot ? 'active' : ''}`,
-    `空格 ${i + 1}`,
+function travel() {
+  return (
+    `<p>大潮冲毁了旧码头。新渡船修好了，铜牌上却只剩两个字。找出它通向的村庄，让末班船再开一次。</p>` +
+    diary
+      .map(
+        (d, i) =>
+          `<h3>${['Ⅰ', 'Ⅱ', 'Ⅲ'][i]}　${d}</h3>` +
+          story
+            .map((t, j) =>
+              chapter(j) !== i
+                ? ''
+                : j < s.step
+                  ? `<details><summary>✓　${t.title}</summary><p>${t.discovery}</p></details>`
+                  : j === s.step
+                    ? `<div class="letter">◇　${t.title}<p>${t.lead}</p></div>`
+                    : `<div class="future">${number(j + 1)}　·　${t.title}</div>`,
+            )
+            .join(''),
+      )
+      .join('') +
+    action('close', '回到海图')
   )
 }
-function choices(values: readonly string[]) {
-  return `<div class="choices">${values.map((v) => button('pick:' + v, text(v), 'tile', v)).join('')}</div>`
-}
-function one() {
-  return `<div class="photo">${sketch('ruin')}<small>旧照 04　/　失去题名的塔</small></div>
- <p>照片里，一座塔从松林中露出来。用收集到的刻字，拼回它的旧名。</p>
- <div class="slots">${field(0)}·${field(1)}</div>${choices(roots.slice(0, 4))}${feedback()}`
+function inspect(p: Place) {
+  const item = record(p),
+    site = sites[p]
+  const art = ['rock', 'pine', 'light', 'ruin', 'west', 'east'].includes(p)
+    ? sketch(old && p === 'west' ? 'old' : old && p === 'east' ? 'village' : p)
+    : ''
+  if (!item) {
+    const word = done(s) ? (old ? site.word : modern(site.word)) : site.word
+    return (
+      art +
+      `<p>${old && p === 'west' ? '松树在屋后，岩柱还在更远处。' : old && p === 'east' ? '新栽的松树还没出现。' : site.note}</p>${word ? `<div class="inscription">${text(word)}${listen(word)}</div>` : ''}` +
+      action('close', '回到海面')
+    )
+  }
+  const [, word, note] = item
+  const first = s.visited[s.step].length === 1
+  const entries = word.split(/[ ·]/).filter((k) => roots.includes(k as Root)) as Root[]
+  return (
+    (first ? `<div class="letter">${current().lead}</div>` : '') +
+    art +
+    `<p>${note || site.note}</p>${word ? `<div class="inscription">${word.split(' ').map(text).join('')}${listen(word)}</div>` : ''}
+ ${entries.length ? `<div class="lexicon">${entries.map(lex).join('')}</div>` : ''}
+ ${action('next', missing(s) ? '调查下一处' : s.step === 7 && !s.gate ? '回海图选择水道' : s.step === 8 ? '回海图验票' : areas[s.step])}
+ ${button('close', '返回海图', 'link')}`
+  )
 }
 function sheets() {
-  return `<div class="sheet"><div class="spread"><span>旧图</span><span>今图</span></div>
- ${pairs.map((w) => `<div class="pair">${text(w)}${text(modern(w))}</div>`).join('')}
- </div><input aria-label="重叠两张测绘纸" type="range" id="tracing" min="0" max="100" value="0">
- <small>向右拖动，把今图覆在旧图上。</small>`
+  const pairs = ['KA·TA', 'MI·TA', 'RIN·TA', 'TA']
+  return `<div class="sheet"><div class="spread"><span>旧图</span><span>今图</span></div>${pairs.map((w) => `<div class="pair">${text(w)}${text(modern(w))}</div>`).join('')}</div>
+ <input aria-label="重合图纸" type="range" id="tracing" min="0" max="100" value="0"><small>向右拖动今图，看哪些刻痕没对上。</small>`
 }
-function two() {
-  if (!s.traced)
-    return '<p>同一个地点，测绘员却留下了两种写法。重叠记录，找出发生变化的刻痕。</p>' + sheets()
-  return `<details><summary>复查古今对照纸</summary>${sheets()}</details>
- <div class="entry">${sketch('village')}<div>${text('TU')}<small>旧图 · 聚落标记</small></div></div>
- <p>用 T 或 D 补齐三处缺字。分隔点不发音，A、I、O、U 都是元音。</p>
- <div class="repairs"><div>TU　→　${field(0)} U</div><div>KA·TU　→　KA·${field(1)} U</div><div>MI·${field(2)} A　→　MI·DA</div></div>
- ${choices(['T', 'D'])}${feedback()}`
+function tideDial() {
+  return `<div class="dial">${levels.map((h, i) => button('time:' + i, `<b style="height:${h * 16 + 5}px"></b>${['卯', '辰', '巳', '午', '未', '申'][i]}<small>${h} 格</small>`, i === s.tide ? 'chosen' : '')).join('')}</div>`
 }
-function three() {
-  return `<details><summary>重看旧画</summary>${sketch('old')}</details>
- <p>按旧时地貌补齐铭牌，再用今天的拼法登记航线。你可以点选任意格子修改。</p>
- <div class="dest">目的地　${villages.map((p) => button('port:' + p, sites[p].name, s.port === p ? 'selected' : '')).join('')}</div>
- <div class="slots"><small>旧铭牌</small>${field(0)}·${text('TU')}</div>
- <div class="slots"><small>今航线</small>${field(1)}·${field(2)}</div>
- ${choices([...roots, 'DA', 'DU'])}${feedback()}`
+function props() {
+  switch (s.step) {
+    case 1:
+      return `<div class="photo">${sketch('ruin')}<small>底片 04　·　松枝后的白塔</small></div>`
+    case 2:
+      return slides(s.drafts[2]) + '<div class="letter">破镜背面　/　出港用红，回港用白。</div>'
+    case 3:
+      return `<div class="listening">${readings.map((w, i) => button('say:' + w, icon('sound') + `<b>0${i + 1}</b><small>${['鼻音 → a', '鼻音 → a ↗ i', '塞音 → u'][i]}</small>`)).join('')}</div>`
+    case 4:
+      return tideChart(levels, s.tide) + tideDial()
+    case 5:
+      return `<details><summary>查看测绘纸</summary>${sheets()}</details>`
+    case 6:
+      return `<div class="row sample">${listen('KI·LO')}${icon('arrow')}${listen('ŠI·LO')}</div>
+ ${s.drafts[6].every(Boolean) ? `<div class="row sample">试读　${listen(s.drafts[6].slice(0, 2).join('·'))}${listen(s.drafts[6].slice(2).join('·'))}</div>` : ''}`
+    case 7:
+      return `<div class="dest">所选水道　${sites[s.gate as Place].name}${button('gate', '重选', 'link')}</div>`
+    case 8:
+      return `<div class="boarding">${s.stamp.map((p, i) => `<div><small>${number(i + 1)}</small>${script(record(p)?.[1] || sites[p].word)}<strong>${sites[p].name}</strong></div>`).join('')}</div>${button('undo', '撤销末印，回到海图', 'link')}`
+    case FINAL:
+      return `<details><summary>重看大潮前的旧画</summary>${sketch('old')}</details><div class="dest">目的地 ${villages.map((p) => button('port:' + p, sites[p].name, s.port === p ? 'selected' : '')).join('')}</div>`
+    default:
+      return ''
+  }
 }
-const views: Record<string, () => string> = {
-  notes,
-  one,
-  two,
-  three,
-  help: () => `<p>海水淹没了旧村，幸存的人带走了家乡的名字。几百年后，你在纳拉群岛接到一项委托，找回末班渡船的目的地。</p>
- <h3>调查指南</h3><p>拖动海面旋转群岛，滚轮缩放。点击文字或岛屿调查，点击罗盘恢复视角。按 Esc 返回。</p>
- <p>每个刻痕对应一个字母。点开田野笔记，比较地名，记录自己的猜测。点击画面下方的任务可直达下一条线索。</p>
- <small>${saved ? '进度自动保存在当前浏览器。' : '浏览器存储不可用，进度仅在当前页面保留。'}</small>
- ${action('close', '继续调查')}${button('restart', '重新开始', 'link')}`,
-  ending:
-    () => `<div class="verse">树林早已消失。<br>但人们每次说出村庄的名字，<br>仍然在说起那片树林。</div>${sketch('old')}
- ${action('close', '查看古今海图')}${button('post', '语言学后记', 'link')}`,
-  post: () => `<h3>一个名字里有两幅风景</h3>
- <p>地名能保存已经消失的地貌。纳拉语把表示地貌的词根放在前面，后面接地点的类别。MI 和 TU 合起来，是「树林里的村庄」。</p>
- <p>几代人之后，两个元音间的 /t/ 变成了 /d/，于是 MI·TU 成了 MI·DU。这条虚构的音变模拟了元音间浊化。比较同一环境里的多组词，我们就能预测未见过的新形式。</p>
- <p>本作延续李姜梓在 ToneGrove 中拆解苏格兰地名的方法，以及在 etb-web 2.0 中把音系规则变成可验证推导的尝试。岛屿、文字与历史均为虚构。</p>
- ${action('close', '回到群岛')}${button('restart', '重新开始', 'link')}`,
-  restart: () =>
-    `<p>将清除这次调查的记录、猜想和航线进度。</p>${action('clear', '确认重新开始')}${button('close', '取消', 'link')}`,
+function desk() {
+  const t = current(),
+    n = s.step,
+    d = s.drafts[n],
+    lev = Math.min(3, Math.max(hint, s.errors[n] - 1))
+  if (n === 5 && !s.traced)
+    return '<p>把铜管里的旧图和新纸对齐。有一个字，在有些地方会变，在另一些地方却不会。</p>' + sheets()
+  let k = 0,
+    options: string[] = [],
+    name = ''
+  const rows = t.lines
+    .map((l) => {
+      const fields = l.correct.map(() => {
+        const i = k++
+        if (slot === i) {
+          options = l.keys
+          name = l.label
+        }
+        return button(
+          'slot:' + i,
+          d[i] ? text(d[i]) : '?',
+          i === slot ? 'field active' : 'field',
+          '刻痕 ' + (i + 1),
+        )
+      })
+      return `<div class="answer"><small>${l.label}</small><div class="row">${fields.join('')}</div></div>`
+    })
+    .join('')
+  return `<details class="proof"><summary>查看本段线索　·　${t.traces.length} 处</summary>${t.traces.map(([p]) => entry(n, p)).join('')}</details>
+ <p>${t.prompt}</p>${props()}${rows}
+ ${options.length ? `<div class="choices" aria-label="${name}">${options.map((k) => button('pick:' + k, text(k), 'tile', k)).join('')}</div>` : ''}
+ <div role="status">${error ? `<p class="error">${error}</p>` : ''}
+ ${lev ? `<div class="letter">${lev < 3 ? t.tips[lev - 1] : t.tips[1] + '　' + solution(n).join(' · ')}</div>` : ''}</div>
+ <div class="row verify">${button('hint', '提示 ' + lev + ' / 3', 'link')}${action('solve', n === FINAL ? '恢复航线' : '核对记录')}</div>`
 }
-const titles: Record<string, string> = {
-  notes: '田野笔记',
-  help: '调查员手册',
-  one: tasks[0],
-  two: tasks[1],
-  three: tasks[2],
-  ending: '潮汐之后',
-  post: '语言学后记',
-  restart: '重新开始？',
+function page(p: Panel): [string, string] {
+  switch (p) {
+    case 'desk':
+      return [current().title, desk()]
+    case 'discovery': {
+      const prev = story[s.step - 1]
+      return [
+        prev.title,
+        `<div class="stampMark">已校订　·　${number(s.step)} / 10</div><p class="storyline">${prev.discovery}</p>
+   <div class="letter">${prev.rule}</div><h3>下一步　·　${current().title}</h3><p>${current().lead}</p>${action('close', '继续调查')}`,
+      ]
+    }
+    case 'notes':
+      return ['田野笔记', notes()]
+    case 'index':
+      return ['末班渡船', travel()]
+    case 'help':
+      return [
+        '调查员手册',
+        `<p>渡船站的一张铜牌丢了地名。循着照片、口信和航标，找回它通往的村庄。</p>
+ <h3>调查海图</h3><p>拖动旋转，滚轮缩放。按住 Shift 拖动或右键拖动平移。全图可看整片海域，点罗盘回到任务地点。点击下方任务追踪下一条线索。Esc 返回。</p>
+ <p>点铭牌调查，点刻字或扬声器试听本地合成音。环境音单独开关。所有声音都配有可读线索。点空格再选字，可以改写。</p>
+ <small>${saved ? '调查自动保存在当前浏览器。' : '浏览器未允许存档。'}</small>${action('close', '继续调查')}${button('restart', '重新开始', 'link')}`,
+      ]
+    case 'ending':
+      return [
+        '末班渡船',
+        `<div class="photo">${sketch('old')}<small>西村　/　复航第一日</small></div><p>船长把 MI·DU 念得很慢。一个孩子跟着念，指着岸上问，树呢？</p>
+ <p>一位老人拍了拍身下的长凳。“有一棵在这里。你坐着呢。”</p>
+ <div class="verse">树林早已消失。<br>但人们每次说出村庄的名字，<br>仍然在说起那片树林。</div>
+ ${listen('MI·DU')}${action('close', '查看古今海图')}${button('post', '语言学后记', 'link')}`,
+      ]
+    case 'post':
+      return [
+        '语言学后记',
+        `<p>树木可以变成船板，地名却会留在人的嘴里。我们把两代人的读法写在同一张图上，才看见它们的联系。</p>
+ ${story.map((t, i) => `<h3>${number(i + 1)}　${t.title}</h3><p>${t.rule}</p>`).join('')}
+ <div class="row">${listen('MI·TU')}${listen('MI·DU')}</div>
+ <p>这趟调查延续李姜梓在 ToneGrove 中拆解地名、在 etb-web 中验证音系推导的方法。口述线索来自 ReVox 对代际传承的关注。纳拉语与群岛均为虚构。</p>${action('close', '回到群岛')}`,
+      ]
+    case 'restart':
+      return [
+        '重新开始？',
+        `<p>清除本版的调查和笔记，第一版的存档保持不变。</p>${action('clear', '确认重新开始')}${button('close', '取消', 'link')}`,
+      ]
+    default:
+      return [sites[p].name, inspect(p)]
+  }
 }
 function renderPanel(keep = false) {
   const y = keep ? document.querySelector('.paper')?.scrollTop || 0 : 0
@@ -305,135 +427,134 @@ function renderPanel(keep = false) {
     overlay.innerHTML = ''
     return
   }
-  const p = panel
-  let body = '',
-    heading = titles[p],
-    kicker = 'NARA　 /　 FIELD NOTES'
-  if (views[p]) {
-    body = views[p]()
-    if (['one', 'two', 'three'].includes(p)) kicker = chapter[s.act] + '　 /　 ' + number(s.act + 1)
-    if (p === 'ending') kicker = 'MI · TU　 →　 MI · DU'
-  } else {
-    const place = p as Place,
-      site = sites[place]
-    heading = site.name
-    kicker = '海图记录　 /　 ' + number(Object.keys(sites).indexOf(p) + 1)
-    body = sketch(place) + '<p>' + site.note + '</p>'
-    if (!s.act && s.seen.length === 1 && evidence.includes(place)) {
-      body +=
-        '<div class="letter">渡船站来信　/　请帮我们找回末班渡船的目的地。你手里的旧图上，还能辨认出三个地名。</div>'
-    }
-    if (s.act === 3 && old && place === 'west')
-      body = sketch('old') + '<p>松林长在村庄背后。双石与灯塔仍在原处。</p>'
-    if (s.act === 3 && old && place === 'east')
-      body = sketch('village') + '<p>旧时的石村，村后还没有松树。</p>'
-    if (evidence.includes(place)) {
-      body += `<div class="inscription">${text(site.word)}</div><h3>词根猜想</h3>
-   <div class="lexicon">${site.word
-     .split('·')
-     .map((r) => lex(r as Root))
-     .join('')}</div>
-   <small>可随时在田野笔记中修改猜想。</small>`
-      if (!s.act) body += action('next', surveyed(s) ? '查看旧照片' : '调查下一处')
-    }
-    if (s.act === 2 && villages.includes(place))
-      body += action('choose:' + place, '选定' + site.name + '，前往渡船站')
-    if (s.act === 3 && site.word)
-      body += `<div class="inscription">${text(site.word)}　→　${text(modern(site.word))}</div>`
-  }
-  overlay.innerHTML = `<div class="scrim" data-a="close"></div><section role="dialog" aria-label="${heading}" class="paper ${keep ? 'still' : ''} ${p === 'ending' ? 'poem' : ''}">
- <div class="spread"><small class="kicker">${kicker}</small><div class="row">${['help', 'notes', 'restart', 'ending', 'post'].includes(p) ? '' : round('notes', 'book', '查阅田野笔记')}${round('close', 'close', '返回')}</div></div>
+  const [heading, body] = page(panel)
+  overlay.innerHTML = `<div class="scrim" data-a="close"></div><section role="dialog" aria-label="${heading}" class="paper view-${panel} ${keep ? 'still' : ''}">
+ <div class="spread"><small class="kicker">${done(s) ? 'NARA　/　归航' : caption()}</small><div class="row">${['desk', ...places].includes(panel) ? round('notes', 'book', '查阅田野笔记') : ''}${round('close', 'close', '返回')}</div></div>
  <h2>${heading}</h2>${body}</section>`
   $('.paper').scrollTop = y
+  if (keep && (error || hint)) $('.paper').scrollTop = $('.paper').scrollHeight
 }
 function open(p: Panel | null) {
-  if (p === 'notes' && panel !== p) previous = panel
-  if (p !== 'notes') previous = null
+  const returning = panel === 'notes' && p === previous
+  previous = p === 'notes' ? panel : null
+  if (p === 'notes') tab = 0
   panel = p
-  error = ''
-  hint = 0
-  slot = 0
-  if (!panel) worldView.reset(s.act === 2 && s.aligned ? worldView.bearing : undefined)
-  else if (Object.hasOwn(sites, p!)) worldView.inspect(p as Place)
-  else if (p === 'one' || p === 'two') worldView.inspect('ruin')
-  else if (p === 'three') worldView.inspect('pier')
+  if (!returning) {
+    error = ''
+    hint = 0
+    slot = Math.max(0, s.drafts[s.step]?.indexOf('') ?? 0)
+  }
+  if (!p) {
+    worldView.reset(revisit() ? worldView.bearing : undefined)
+    if (!done(s) && !missing(s) && !mapSelection() && s.step < FINAL) worldView.target(current().desk)
+  } else if (places.includes(p as Place)) worldView.inspect(p as Place)
+  else if (p === 'desk') worldView.inspect(current().desk)
   renderHUD()
   renderPanel()
 }
+function mapSelection() {
+  return !missing(s) && ((s.step === 7 && !s.gate) || s.step === 8)
+}
 function visit(p: Place) {
   if (sailing) return
-  if (p === 'ruin' && s.act < 2) {
-    if (!surveyed(s)) return toast('照片的题名被水洗去了。先调查三处地名铭牌。')
-    return open(s.act ? 'two' : 'one')
+  if (guide()) return toast('转动群岛，将双石对准画中村庄。')
+  if (mapSelection()) {
+    if (s.step === 7 && gateChoices.includes(p)) {
+      s.gate = p
+      save()
+      open('desk')
+      return
+    }
+    if (s.step === 8 && stamps.includes(p)) {
+      if (s.stamp.includes(p)) s.stamp = s.stamp.filter((x) => x !== p)
+      else if (s.stamp.length < 3) s.stamp.push(p)
+      save()
+      if (s.stamp.length === 3) open('desk')
+      else renderHUD()
+      return
+    }
+    return toast('点选地图上带文字的标记。')
   }
-  if (p === 'pier' && s.act < 3) {
-    if (s.act === 2 && s.port) return open('three')
-    return toast(
-      [
-        '委托书　·　请找回末班渡船的目的地。从海图上的铭牌开始。',
-        '先打开旧塔旁的测绘档案。',
-        '先把旧画和海图对齐，再选定村庄。',
-      ][s.act],
-    )
+  if (!done(s) && !missing(s) && p === current().desk) return open('desk')
+  if (!done(s) && !record(p)) {
+    const earlier = story.slice(0, s.step).some((t) => t.traces.some(([k]) => k === p))
+    if (!earlier)
+      return toast(
+        p === 'pier' ? '渡船还在等一块有名字的铜牌。' : '这里暂时没有新的铭牌。点下方任务可继续。',
+      )
   }
-  if (s.act === 2 && !s.aligned) return toast('对照旧画转动群岛，直到双石正对一座村庄。')
-  if (s.act < 2 && villages.includes(p))
-    return toast('村庄的名字已从海图上褪去。先调查旧塔附近的记录。')
-  if (!s.seen.includes(p)) {
-    s.seen.push(p)
+  if (record(p) && !s.visited[s.step].includes(p)) {
+    s.visited[s.step].push(p)
     save()
   }
   open(p)
 }
 function goal() {
-  if (s.act === 0) return visit(evidence.find((p) => !s.seen.includes(p)) || 'ruin')
-  if (s.act === 1) return visit('ruin')
-  if (s.act === 3) return open('ending')
-  if (!s.aligned) return turnToward()
-  if (s.port) return open('three')
-  toast('点击西村或东村，查看今天的地貌。')
+  if (done(s)) return open('ending')
+  if (s.step === FINAL && !s.aligned) return turnToward()
+  const p = missing(s)
+  if (p) return visit(p)
+  if (mapSelection() && s.stamp.length < 3) {
+    open(null)
+    if (s.step === 7) toast('根据船规，选择一处可以靠泊的水道。')
+    return
+  }
+  open('desk')
 }
 function submit() {
-  const before = s.act
-  const amended = known(s).filter((r) => s.guesses[r] && s.guesses[r] !== gloss[r])
+  const n = s.step
   error = solve(s)
   save()
   if (error) {
     renderPanel(true)
     return
   }
-  if (before === 2) {
+  if (n === FINAL) {
     sailing = true
     open(null)
-    worldView.stage(3, false, true)
+    worldView.stage(s.step, false, true)
+    const signal = $('.sailing')
+    window.setTimeout(() => (signal.textContent = '潮门　·　水道已开'), 1100)
+    window.setTimeout(() => (signal.textContent = '礁上瞭塔　·　内湾通航'), 1870)
+    window.setTimeout(() => (signal.textContent = '末班渡船　·　启航'), 3080)
     window.setTimeout(() => {
       sailing = false
       open('ending')
-    }, 5650)
+    }, 8780)
   } else {
-    worldView.stage(s.act)
-    open(null)
-    const message =
-      before === 0 ? '题名已复原　·　灯光照亮了旧塔下的档案箱' : '测绘记录已校订　·　渡船站送来一幅旧画'
-    toast(message + (amended.length ? '　/　笔记已修订 ' + amended.join('、') : ''))
+    worldView.stage(s.step)
+    worldView.water(0)
+    worldView.reset()
+    open('discovery')
   }
 }
 function turnToward() {
   if (worldView.near) {
     s.aligned = true
-    worldView.align()
     save()
+    worldView.align()
     renderHUD()
-    toast('轮廓吻合。选出旧画中双石正下方的村庄。')
+    toast('旧画对齐了。去两座村庄看看。')
   } else worldView.turn(delta(worldView.angle) < 0 ? 1 : -1)
 }
 document.addEventListener('click', (e) => {
   const el = (e.target as Element).closest<HTMLElement>('[data-a]')
   if (!el || sailing) return
   const [a, v] = el.dataset.a!.split(':')
-  if (!s.muted && a !== 'sound') {
+  if (a === 'say') {
+    try {
+      readAloud(v)
+      el.classList.remove('speaking')
+      void el.offsetWidth
+      el.classList.add('speaking')
+    } catch {
+      toast('无法播放声音。可根据下方的转写和口形继续。')
+    }
+    return
+  }
+  if (!s.muted && a !== 'sound' && window.AudioContext) {
     sound(true)
-    rustle(['pick', 'solve', 'slot', 'port', 'turnR', 'turnL'].includes(a))
+    rustle(a === 'pick' || a === 'solve')
   }
   switch (a) {
     case 'visit':
@@ -445,26 +566,35 @@ document.addEventListener('click', (e) => {
       return goal()
     case 'notes':
     case 'help':
+    case 'index':
     case 'restart':
     case 'ending':
     case 'post':
       return open(a)
     case 'reset':
-      return worldView.reset(s.act === 2 && s.aligned ? worldView.bearing : undefined)
+      return worldView.reset(revisit() ? worldView.bearing : undefined)
+    case 'all':
+      return worldView.all()
     case 'in':
     case 'out':
       return worldView.scale(a === 'in' ? 1.18 : 1 / 1.18)
     case 'sound':
+      if (!window.AudioContext) return toast('此浏览器不支持音效')
       s.muted = !s.muted
       sound(!s.muted)
+      if (s.muted) stopReading()
       save()
       renderHUD()
       return
+    case 'tab':
+      tab = +v
+      renderPanel()
+      return
     case 'pick': {
-      const draft = s.drafts[s.act]
-      draft[slot] = v
-      const next = draft.indexOf('')
-      slot = next < 0 ? (slot + 1) % draft.length : next
+      const d = s.drafts[s.step]
+      d[slot] = v
+      const next = d.indexOf('')
+      slot = next < 0 ? (slot + 1) % d.length : next
       error = ''
       break
     }
@@ -474,29 +604,43 @@ document.addEventListener('click', (e) => {
     case 'solve':
       return submit()
     case 'hint':
-      hint = Math.min(3, Math.max(hint, s.slips[s.act] - 1) + 1)
+      hint = Math.min(3, Math.max(hint, s.errors[s.step] - 1) + 1)
       break
     case 'align':
       return turnToward()
     case 'turnR':
     case 'turnL':
       return worldView.turn(a === 'turnR' ? 1 : -1)
-    case 'choose':
     case 'port':
-      s.port = v as 'west' | 'east'
+      s.port = v as Place
       error = ''
+      break
+    case 'undo':
+      s.stamp.pop()
       save()
-      if (a === 'choose') return open('three')
+      open(null)
+      return
+    case 'gate':
+      s.gate = ''
+      save()
+      open(null)
+      return
+    case 'time':
+      s.tide = +v
+      worldView.water(0.046 * levels[s.tide])
+      error = ''
       break
     case 'era':
       old = !old
-      worldView.stage(3, old)
-      return renderHUD()
+      worldView.stage(s.step, old)
+      renderHUD()
+      return
     case 'clear':
       s = { ...fresh(), muted: s.muted }
       old = false
       save()
       worldView.stage(0)
+      worldView.water(0)
       return open(null)
     default:
       return
@@ -507,14 +651,13 @@ document.addEventListener('click', (e) => {
 overlay.oninput = (e) => {
   const el = e.target as HTMLInputElement
   if (el.id === 'tracing') {
-    const n = +el.value
-    $('.sheet').style.setProperty('--shift', -n + '%')
-    if (n === 100 && !s.traced) {
+    $('.sheet').style.setProperty('--shift', '-' + el.value + '%')
+    if (+el.value === 100 && !s.traced) {
       s.traced = true
       save()
       window.setTimeout(() => {
-        if (panel === 'two' && s.traced) renderPanel()
-      }, 1000)
+        if (panel === 'desk' && s.step === 5 && s.traced) renderPanel()
+      }, 800)
     }
   }
   if (el.dataset.root) {
@@ -531,6 +674,6 @@ window.addEventListener('keydown', (e) => {
   if (panel) return
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') worldView.turn(e.key === 'ArrowLeft' ? -1 : 1)
 })
-worldView.stage(s.act)
-if (s.act === 2 && s.aligned) worldView.align()
-renderHUD()
+worldView.stage(s.step)
+if (s.step === 4) worldView.water(0.046 * levels[s.tide])
+open(null)

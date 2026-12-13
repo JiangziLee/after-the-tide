@@ -162,7 +162,7 @@ export const sites = {
     1.72,
     3.51,
     'NE·KU',
-    '狭窄的两岸常年起雾。守哨人念起这段水路的名字，先发一个短促的 e 音。',
+    '狭窄的两岸常年起雾。守哨人念起这段水路的名字，第一个词读作 ne。',
   ),
   throat: site(
     '潮门',
@@ -273,7 +273,7 @@ function line(label: string, solution: string, options: string) {
 export const story: Step[] = [
   {
     title: '两道弯岸',
-    lead: '渡船站托你辨认一块铜牌。大潮冲掉了目的地，只剩半行刻字。先找两张有相同岸线的旧图。',
+    lead: '渡船站托你辨认一块铜牌。大潮冲掉了目的地，只剩半行刻字。这趟船已停了六十年。先找两张有相同岸线的旧图。',
     traces: [
       ['rock', 'KA·LO'],
       ['pine', 'MI·LO'],
@@ -287,7 +287,7 @@ export const story: Step[] = [
     ],
     tips: ['两张图上重复的字，指两处都有的东西。', 'LO 在两个地名里都出现。比较左边剩下的部分。'],
     discovery:
-      '船长把两张图的折痕拼在一起。接缝里滑出一张小照片，林间露出一座白塔。照片角落有个铅笔画的圈。',
+      '船长把两张图摊在长凳上。凳面上有一圈圈年轮，和图里那片松林一样密。接缝里滑出一张小照片，林间露出一座白塔。照片角落有个铅笔画的圈。',
     rule: '把相同位置的成分互换，可以分离出词义。KA 和 MI 描写特征，LO 给出地点类别。',
   },
   {
@@ -323,7 +323,7 @@ export const story: Step[] = [
     ],
     learn: ['RA', 'AI', 'SU', 'NA'],
     desk: 'ruby',
-    prompt: '调整镜框。上排刻出港用的灯，下排刻回港的小船。灯与船的颜色都遵照镜背的约定。',
+    prompt: '调整镜框。左镜刻出港用的灯，右镜刻回港的小船。灯与船的颜色都遵照镜背的约定。',
     lines: [
       line('出港　·　红灯', 'RA SU', 'SU NA AI RA'),
       line('回港　·　白船', 'AI NA', 'RA NA AI SU'),
@@ -344,7 +344,7 @@ export const story: Step[] = [
     learn: ['NAI', 'NE', 'KU'],
     desk: 'mist',
     prompt:
-      '听三个片段，按原顺序放回。第一段是船，第二段是水道的限定词，第三段指水道本身。也可按口形记录推断。',
+      '听三个片段，按原顺序放回。第一段是船，第二段是水道的限定词，第三段指水道本身。也可按发音记录推断。',
     lines: [line('报站带　Ⅰ　·　Ⅱ　·　Ⅲ', 'NA NAI KU', 'NA KU NE AI NAI')],
     tips: [
       '比较 NA 和 NAI 的尾部。第二段声音最后收向 i。',
@@ -405,7 +405,7 @@ export const story: Step[] = [
     ],
     learn: ['KI'],
     desk: 'watch',
-    prompt: '更换两盏瞭塔的报站牌。旧图上，暗礁塔写 KI·TA，岩石塔写 KA·TA。要同时考虑 K 和 T 的变化。',
+    prompt: '更换两座瞭塔的报站牌。旧图上，暗礁塔写 KI·TA，岩石塔写 KA·TA。要同时考虑 K 和 T 的变化。',
     lines: [
       line('暗礁塔　·　今音', 'ŠI DA', 'KA ŠI KI TA DA'),
       line('岩石塔　·　今音', 'KA DA', 'KI TA KA DA ŠI'),
@@ -420,7 +420,7 @@ export const story: Step[] = [
   },
   {
     title: '多出来的印',
-    lead: '旧船规说“顺着允许停靠的水道找画匣”。两道门的铭牌只差一枚小印。',
+    lead: '旧船规说“顺着允许停靠的水道找画匣”。两道门的动作后面，只有一处多了一枚小印。',
     traces: [
       ['steps', 'RI'],
       ['shoal', 'ŠI·KU RI HA', '铁链封住了水道。一个老人指着末尾的 HA，摆了摆手。'],
@@ -428,27 +428,27 @@ export const story: Step[] = [
     ],
     learn: ['RI', 'HA'],
     desk: 'steps',
-    prompt: '用今音重刻规条。“暗礁水道禁止靠泊”，然后从海图上找到准许停靠的水道。',
+    prompt: '确认所选水道允许系缆，再用今音重刻另一道规条。“暗礁水道禁止靠泊”。',
     lines: [line('地点　／　动作　／　禁令', 'ŠI KU RI HA', 'NAI KI KU ŠI HA RI')],
     tips: [
       '比较两条水道最后的字。HA 的位置也有意义。',
       '先写水道名，再写靠泊，最后才是禁止。回到可以系缆的潮门。',
     ],
     discovery:
-      '水下的画匣只剩一片湿纸。纸上浮着双石和一座塔。背面是灯塔、潮门和瞭塔三枚淡印，船长说那是旧船票的验票顺序。',
+      '打开画匣，湿纸上浮着双石和一座塔。背面是三枚淡印。船长说，旧时内湾开船，得先等外海三处依次点灯。',
     rule: 'RI 是靠泊，HA 是后置的禁令标记。它作用在前面的动作上。只有看完末尾，才能决定是否允许靠泊。',
   },
   {
-    title: '一张返程票',
-    lead: '画还没有干。先沿着票背的三枚章，把报站带还原成出港方向。右边那张是回程票。',
+    title: '票背的三枚章',
+    lead: '画还没有干。先沿着票背的三枚章，还原出港时点灯的顺序。别让回港的白灯混进来。',
     traces: [
       ['ruby', 'RA·SU', '验票钳刻着红灯。出港先验灯色，返程用白灯。'],
-      ['watch', 'ŠI·DA', '瞭塔只在船通过潮门以后盖章。盖了这一枚，船才转回内湾。'],
+      ['watch', 'ŠI·DA', '瞭塔收到潮门放行的信号才盖章。盖了这一枚，内湾的船才能开。'],
       ['throat', 'NAI·KU', '这里的印在纸的正中，印边有两道铜环压出的弧线。'],
     ],
     learn: [],
     desk: 'pier',
-    prompt: '直接在海图上按出港先后点三处验票点。回港的白灯和封闭的水道不应出现在这张票上。',
+    prompt: '核对出港票上的三枚章。回港的白灯和封闭的水道不应出现在这张票上。',
     lines: [],
     tips: ['第一枚是出港灯，最后一枚在礁石上。', '赤釉台 → 潮门 → 礁上瞭塔。'],
     discovery:
@@ -534,6 +534,7 @@ export function restore(json: string | null): GameState {
       s.step < 0 ||
       s.step > story.length ||
       !s.guesses ||
+      Array.isArray(s.guesses) ||
       typeof s.guesses !== 'object' ||
       !Object.entries(s.guesses).every(
         ([r, v]) => roots.includes(r as Root) && Object.values(gloss).includes(v),
@@ -545,7 +546,12 @@ export function restore(json: string | null): GameState {
       !(s.gate === '' || gateChoices.includes(s.gate)) ||
       !Array.isArray(s.stamp) ||
       s.stamp.length > 3 ||
+      new Set(s.stamp).size !== s.stamp.length ||
       s.stamp.some((p) => !stamps.includes(p)) ||
+      (s.step > 5 && !s.traced) ||
+      (s.step > 7 && s.gate !== 'throat') ||
+      (s.step > 8 && s.stamp.join() !== ticket.join()) ||
+      (s.step > FINAL && (!s.aligned || s.port !== 'west')) ||
       !story.every(
         (t, i) =>
           Array.isArray(s.visited[i]) &&
@@ -554,7 +560,7 @@ export function restore(json: string | null): GameState {
           s.errors[i] >= 0 &&
           s.drafts[i].length === solution(i).length &&
           s.drafts[i].every(
-            (x, j) => !x || t.lines.flatMap((l) => l.correct.map(() => l.keys))[j].includes(x),
+            (x, j) => x === '' || t.lines.flatMap((l) => l.correct.map(() => l.keys))[j].includes(x),
           ),
       )
     )

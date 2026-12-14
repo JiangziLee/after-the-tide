@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build && node scripts/offline.mjs",
     "preview": "vite preview",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
-    "playtest": "node tests/play.mjs"
+    "playtest": "node tests/play.mjs",
+    "deploy:pages": "npm test && npm run build && node scripts/publish-pages.mjs"
   },
   "dependencies": {
     "three": "^0.180.0"

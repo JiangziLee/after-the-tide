@@ -1,12 +1,14 @@
 # 潮汐之后 · 末班渡船
 
+**[在线游玩](https://jiangzilee.github.io/after-the-tide/)**　·　[下载离线版](https://jiangzilee.github.io/after-the-tide/Last-Ferry.zip)
+
 大潮过去六十年，渡船修好了，去往村庄的铜牌却只剩半行字。把照片、报站带和海图摆到一起，找回那个名字。
 
-这版从 `v1.0.0` 重新开发，分支为 `codex/v2-last-ferry`。第一版的七个地点仍在内湾，向外可以一直走到十四处新的桥、灯台、水道和岸阶。整片海在同一个 Three.js 场景中。十段调查沿用原来的三幕，渡船在最后启航。
+这版从 `v1.0.0` 重新开发，GitHub 上的源码位于 `main`。第一版的七个地点仍在内湾，向外可以一直走到十四处新的桥、灯台、水道和岸阶。整片海在同一个 Three.js 场景中。十段调查沿用原来的三幕，渡船在最后启航。
 
 ## 游玩
 
-双击 `dist-last-ferry/Last-Ferry.html`。建议用支持 WebGL 2、开启图形加速的桌面 Chrome。单独复制这一个文件就能离线游玩，无需账户、API 密钥或网络。
+在线版无需登录。离线版请先解压，再双击 `Last-Ferry.html`。建议用支持 WebGL 2、开启图形加速的桌面 Chrome。单独复制这一个文件就能离线游玩，无需账户、API 密钥或网络。
 
 - 点发光的铭牌调查。拖动旋转海图，按 Shift 拖动或按住右键拖动可以平移，滚轮缩放。罗盘和准星可以恢复任务视角，右下方「全图」展示整片海。
 - 点下方的任务查看下一条线索。按 Esc 关闭面板。进入「航程」可回看调查经过。
@@ -49,3 +51,7 @@ node --experimental-strip-types tests/last-crossing.mjs
 - src/world.ts 和 src/sea.ts 负责岛屿模型、镜头、潮面与灯号。src/art.ts 绘制字形、镜片和潮尺。
 - src/main.ts 与 src/style.css 实现调查交互。src/speech.ts 以激励源和共振滤波器合成口语片段，src/sound.ts 负责环境音效。
 - scripts/offline.mjs 将打包后的脚本和样式嵌入离线文件。
+
+## 发布到 GitHub Pages
+
+维护者把源码推到 `origin/main`，在干净的工作区运行 `npm run deploy:pages`。命令需要 Node.js、Git 和 zip，执行测试和构建后将单文件页面、离线压缩包与许可发布到 `gh-pages` 分支。站点从该分支的根目录发布。在线和离线版的进度分别保存在各自的浏览器来源中。

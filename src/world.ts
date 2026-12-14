@@ -14,6 +14,7 @@ import {
   ticket,
 } from './game.ts'
 import { script } from './art.ts'
+import { bindChart, chartMotion, type Point } from './gestures.ts'
 import { sea } from './sea.ts'
 
 const pi = Math.PI,
@@ -833,9 +834,10 @@ export function world(canvas: HTMLCanvasElement, onHit: (p: Place) => void, redr
     aim = center.clone()
   let departing: number | null = null
   function resize() {
+    const wasPortrait = w < h
     w = canvas.clientWidth
     h = canvas.clientHeight
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.8))
+    renderer.setPixelRatio(Math.min(devicePixelRatio, w < 700 || h < 500 ? 1.5 : 1.8))
     renderer.setSize(w, h, false)
     base = Math.max(15.15, (19.8 * h) / w)
     camera.top = base / 2
@@ -843,9 +845,14 @@ export function world(canvas: HTMLCanvasElement, onHit: (p: Place) => void, redr
     camera.left = (-base * w) / h / 2
     camera.right = -camera.left
     camera.updateProjectionMatrix()
+    if (wasPortrait !== w < h) {
+      if (focus) inspect(focus)
+      else reset(yaw)
+    }
   }
   resize()
   window.addEventListener('resize', resize)
+  new ResizeObserver(resize).observe(canvas)
   function reset(bearingAngle = initial) {
     focus = undefined
     yaw = bearingAngle
@@ -853,11 +860,12 @@ export function world(canvas: HTMLCanvasElement, onHit: (p: Place) => void, redr
     mag = 1
     aim.set(0, 1.36, 0)
     if (act === 0 || act > FINAL) {
-      mag = Math.min(base / 20.75, (base * w) / h / 28)
+      mag = w < h && act === 0 ? 1.07 : Math.min(base / 20.75, (base * w) / h / 28)
       aim.set(0, 1.02, 0)
     }
     if (act > 0 && act < FINAL) {
-      const list = act === 8 ? stamps : act === 7 ? gateChoices : story[act].traces.map((c) => c[0])
+      const list = act === 8 ? stamps : story[act].traces.map((c) => c[0])
+      if (act === 7) list.push(...gateChoices)
       const xy = list.map((k) => sites[k])
       const xs = xy.map((u) => u.x),
         zs = xy.map((u) => u.z)
@@ -865,11 +873,12 @@ export function world(canvas: HTMLCanvasElement, onHit: (p: Place) => void, redr
       aim.set(mid(xs), 1.26, mid(zs))
       const radius = Math.max(...xy.map((v) => Math.hypot(v.x - aim.x, v.z - aim.z)))
       mag = Math.min(1.3, base / (radius * 1.78 + 8), (base * w) / h / (radius * 2 + 6))
+      if (w < h) mag = Math.min(1.78, base / (radius * 2 + 10), (base * w) / h / (radius * 2 + 5))
     }
   }
   function inspect(p: Place) {
     focus = p
-    mag = 1.95
+    mag = w < h ? 2.8 : 1.95
     pitch = 0.55
     const s = sites[p],
       off = w > 760 ? (Math.min(225, w * 0.208) * base) / h / mag : 0
@@ -883,6 +892,7 @@ export function world(canvas: HTMLCanvasElement, onHit: (p: Place) => void, redr
     sun.position.set(a >= 7 ? -20 : -15, a >= 7 ? 16 : 22, 10)
     past.visible = old
     today.visible = !old
+    cancelGesture()
     if (animate) {
       departing = performance.now()
       reset()
@@ -904,62 +914,48 @@ export function world(canvas: HTMLCanvasElement, onHit: (p: Place) => void, redr
     }
     renderer.shadowMap.needsUpdate = true
   }
-  let pan = false,
-    startX = 0,
-    startY = 0,
-    lastX = 0,
-    lastY = 0,
-    held = false,
-    moved = false
-  canvas.onpointerdown = (e) => {
-    if (focus) return
-    pan = e.shiftKey || e.button === 2
-    canvas.setPointerCapture(e.pointerId)
-    held = true
-    moved = false
-    startX = lastX = e.clientX
-    startY = lastY = e.clientY
-  }
   function hit(e: PointerEvent): Place | undefined {
     ray.setFromCamera(new T.Vector2((e.clientX / w) * 2 - 1, 1 - (e.clientY / h) * 2), camera)
     return ray.intersectObjects(targets, false)[0]?.object.userData.site
   }
-  canvas.onpointermove = (e) => {
-    if (!held) {
-      canvas.style.cursor = hit(e) ? 'pointer' : 'grab'
-      return
-    }
-    if (Math.hypot(e.clientX - startX, e.clientY - startY) > 4) moved = true
-    if (moved && pan) {
-      const u = ((e.clientX - lastX) * base) / h / mag,
-        v = ((e.clientY - lastY) * base) / h / mag / sin(pitch)
-      aim.x = T.MathUtils.clamp(aim.x - u * cos(yaw) - v * sin(yaw), -12, 12)
-      aim.z = T.MathUtils.clamp(aim.z + u * sin(yaw) - v * cos(yaw), -12, 12)
-    } else if (moved) {
-      yaw -= (e.clientX - lastX) * 0.006
-      pitch = T.MathUtils.clamp(pitch + (e.clientY - lastY) * 0.004, 0.34, 1.19)
-      canvas.style.cursor = 'grabbing'
-    }
-    lastX = e.clientX
-    lastY = e.clientY
-  }
-  canvas.oncontextmenu = (e) => e.preventDefault()
-  canvas.onpointercancel = () => (held = false)
-  canvas.onpointerup = (e) => {
-    if (!held) return
-    held = false
-    canvas.style.cursor = 'grab'
-    const p = hit(e)
-    if (!moved && p) onHit(p)
-  }
+  const limitZoom = (v: number) => T.MathUtils.clamp(v, 0.4, w < h ? 4.6 : 2.6)
   function scale(v: number) {
-    mag = T.MathUtils.clamp(mag * v, 0.4, 2.6)
+    mag = limitZoom(mag * v)
   }
-  canvas.addEventListener(
+  function transform(from: Point, to: Point, ratio: number) {
+    const next = limitZoom(zoom * ratio)
+    const shift = chartMotion(from, to, w, h, base / h / zoom, next / zoom, angle, tilt)
+    // Direct manipulation must use the displayed camera, even midway through an auto-focus tween.
+    yaw = angle
+    pitch = tilt
+    aim.copy(center)
+    aim.x = T.MathUtils.clamp(center.x + shift.x, -12, 12)
+    aim.z = T.MathUtils.clamp(center.z + shift.z, -12, 12)
+    center.copy(aim)
+    zoom = mag = next
+  }
+  const chart = canvas.parentElement!
+  const cancelGesture = bindChart(chart, {
+    enabled: () => !focus && departing === null,
+    tap: (e, pin) => {
+      const place = pin?.dataset.a?.split(':')[1] as Place | undefined
+      const target = place ?? hit(e)
+      if (target) onHit(target)
+    },
+    hover: (e) => {
+      canvas.style.cursor = hit(e) ? 'pointer' : 'grab'
+    },
+    rotate: (dx, dy) => {
+      yaw -= dx * 0.006
+      pitch = T.MathUtils.clamp(pitch + dy * 0.004, 0.34, 1.19)
+    },
+    transform,
+  })
+  chart.addEventListener(
     'wheel',
     (e) => {
       e.preventDefault()
-      if (!focus) scale(Math.exp(-e.deltaY * 0.0012))
+      if (!focus && departing === null) scale(Math.exp(-e.deltaY * (e.ctrlKey ? 0.008 : 0.0012)))
     },
     { passive: false },
   )

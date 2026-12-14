@@ -2,14 +2,16 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>潮汐之后 · 末班渡船</title>
     <link rel="icon" href="data:," />
   </head>
   <body>
-    <canvas id="world" aria-label="纳拉群岛立体海图"></canvas>
-    <div class="grain"></div>
-    <div id="markers"></div>
+    <div id="chart">
+      <canvas id="world" aria-label="纳拉群岛立体海图"></canvas>
+      <div class="grain"></div>
+      <div id="markers"></div>
+    </div>
     <div id="hud"></div>
     <div id="overlay"></div>
     <div id="toast" role="status"></div>

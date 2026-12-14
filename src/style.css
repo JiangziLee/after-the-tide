@@ -1224,3 +1224,459 @@ details summary {
     gap: 4px;
   }
 }
+
+/* Pointer gestures belong to the chart only. The paper keeps native scrolling. */
+#chart {
+  position: fixed;
+  inset: 0;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+}
+#chart.dragging #world {
+  cursor: grabbing !important;
+}
+.pin {
+  touch-action: none;
+}
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+.paper {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+@media (pointer: coarse), (max-width: 700px), (max-height: 500px) {
+  body {
+    overscroll-behavior: none;
+    -webkit-text-size-adjust: 100%;
+    --top-gap: max(10px, env(safe-area-inset-top));
+    --bottom-gap: max(10px, env(safe-area-inset-bottom));
+    --left-gap: max(12px, env(safe-area-inset-left));
+    --right-gap: max(12px, env(safe-area-inset-right));
+  }
+  header {
+    top: var(--top-gap);
+    left: var(--left-gap);
+    right: var(--right-gap);
+  }
+  .compass {
+    left: var(--left-gap);
+  }
+  .tools {
+    right: var(--right-gap);
+  }
+  footer {
+    bottom: var(--bottom-gap);
+  }
+  .paper {
+    max-height: calc(100dvh - var(--top-gap) - var(--bottom-gap));
+    top: calc((100dvh + var(--top-gap) - var(--bottom-gap)) / 2);
+    right: var(--right-gap);
+  }
+  .paper > .spread:first-child {
+    position: sticky;
+    top: -17px;
+    background: #f8efd8;
+    z-index: 3;
+    padding: 4px 0;
+    border-bottom: 1px solid #907b4b35;
+    margin-bottom: 7px;
+  }
+  .paper .round,
+  .print .round,
+  .tools .round,
+  nav button.round,
+  .voyages {
+    height: 42px;
+    width: 42px;
+    flex: none;
+  }
+  .paper select {
+    font-size: 16px;
+    min-height: 40px;
+  }
+  .paper summary {
+    padding: 5px 0;
+  }
+  .listen,
+  .paper .link {
+    min-height: 39px;
+  }
+  .paper .verify {
+    margin-top: 13px;
+  }
+  .paper input[type='range'] {
+    height: 36px;
+    margin: 7px 0;
+  }
+  .paper .dest button {
+    min-height: 40px;
+  }
+  .kicker {
+    letter-spacing: 0.07em;
+  }
+  .pin {
+    min-height: 37px;
+  }
+  .print button[data-a='align'] {
+    min-height: 42px;
+  }
+}
+@media (max-width: 700px) {
+  header {
+    gap: 5px;
+  }
+  h1 {
+    font-size: clamp(19px, 5.35vw, 25px);
+    white-space: nowrap;
+    letter-spacing: 0.12em;
+  }
+  .brand span {
+    font-size: 8px;
+    letter-spacing: 0.17em;
+  }
+  nav {
+    gap: 5px;
+  }
+  .notebook {
+    height: 42px;
+    gap: 6px;
+    font-size: 13px;
+    padding: 0 9px;
+  }
+  .notebook .icon {
+    width: 19px;
+  }
+  .compass {
+    bottom: calc(101px + var(--bottom-gap));
+    width: 60px;
+  }
+  .tools {
+    bottom: calc(103px + var(--bottom-gap));
+    flex-direction: row;
+    gap: 7px;
+  }
+  footer {
+    width: calc(100% - 20px);
+  }
+  .chapter {
+    font-size: 14px;
+    letter-spacing: 0.1em;
+    gap: 12px;
+  }
+  .chapter i {
+    width: 11vw;
+  }
+  .goal {
+    font-size: clamp(16px, 4.65vw, 20px);
+    margin: 0 auto;
+    min-height: 44px;
+    gap: 10px;
+    letter-spacing: 0.065em;
+    white-space: normal;
+  }
+  .controls {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+  }
+  .rail {
+    margin-bottom: 7px;
+  }
+  .grain {
+    background: linear-gradient(0deg, #041f2bed, transparent 27%, transparent 80%, #052736bd);
+  }
+  .pin .script {
+    height: 19px;
+    width: auto;
+    max-width: 90px;
+  }
+  .pin {
+    min-width: 49px;
+    padding: 0 8px;
+    gap: 4px;
+  }
+  .pin.names {
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  .paper {
+    right: 50%;
+    width: calc(100% - 20px);
+    max-width: 455px;
+    padding: 17px 17px 20px;
+    transform: translate(50%, -50%);
+  }
+  .paper .kicker {
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+  .paper h2 {
+    font-size: 23px;
+    margin: 0 0 10px;
+    padding-bottom: 7px;
+  }
+  .paper p {
+    line-height: 1.58;
+    font-size: 14px;
+    margin: 10px 0;
+  }
+  .paper .lexicon {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .lex {
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .lex .script,
+  .answer .script,
+  .tile .script {
+    max-width: 50px;
+    height: 21px;
+  }
+  .lex select {
+    min-width: 0;
+    width: 78px;
+  }
+  .lex strong {
+    font-size: 14px;
+  }
+  .lex .seal {
+    font-size: 10px;
+  }
+  .paper .answer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .answer small {
+    font-size: 13px;
+  }
+  .pin.below em {
+    top: auto;
+    bottom: 100%;
+    height: 9px;
+  }
+  .pin.below em:after {
+    transform: translate(-50%, -5px) rotate(45deg);
+  }
+  .answer .row {
+    justify-content: flex-start;
+    gap: 7px;
+  }
+  .answer .field,
+  .tile {
+    height: 49px;
+    width: min(18vw, 64px);
+  }
+  .choices {
+    gap: 6px;
+    padding-top: 9px;
+    margin-top: 9px;
+  }
+  .tile {
+    width: calc((100% - 24px) / 5);
+    max-width: 64px;
+    min-width: 49px;
+  }
+  .tile .script {
+    max-width: 45px;
+  }
+  .view-desk .verify {
+    margin-top: 9px;
+  }
+  .item .spread,
+  .sample,
+  .dest {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .paper .verse {
+    font-size: 17px;
+  }
+  .stub {
+    left: 50%;
+    transform: translateX(-50%);
+    top: calc(52px + var(--top-gap));
+    width: max-content;
+    max-width: 93%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 3px 9px;
+  }
+  .stub .link {
+    font-size: 12px;
+    min-height: 36px;
+    margin: 0;
+  }
+  .stub small {
+    display: none;
+  }
+  .stub p {
+    font-size: 12px;
+    margin: 0;
+  }
+  .endingButtons {
+    gap: 6px;
+  }
+  .endingButtons button {
+    font-size: 13px;
+    padding: 8px;
+    min-height: 40px;
+  }
+  .endingButtons ~ .goal {
+    min-height: 32px;
+  }
+  .print {
+    top: calc(54px + var(--top-gap));
+    bottom: auto;
+    width: 235px;
+    padding: 10px 13px;
+  }
+  .print .sketch {
+    height: clamp(48px, 10.5dvh, 85px);
+  }
+  .print .meter {
+    margin-bottom: 6px;
+  }
+  #toast {
+    width: max-content;
+    max-width: 92%;
+    font-size: 14px;
+  }
+}
+@media (max-width: 380px) {
+  .notebook span {
+    display: none;
+  }
+  .notebook {
+    width: 42px;
+  }
+  .paper .lex {
+    min-height: 77px;
+  }
+  .lex .seal {
+    display: none;
+  }
+  .lex select {
+    font-size: 16px;
+  }
+  .verify .primary {
+    padding: 12px 7px;
+  }
+  .paper .kicker {
+    max-width: 55%;
+  }
+  .endingButtons button {
+    font-size: 12px;
+  }
+}
+@media (max-height: 680px) and (max-width: 700px) {
+  .aligning .print {
+    width: 94%;
+    display: grid;
+    grid-template-columns: 32% 1fr;
+    gap: 5px 10px;
+  }
+  .aligning .print .sketch {
+    grid-row: span 2;
+    width: 100%;
+    margin: 0;
+    height: 50px;
+  }
+  .aligning .print .meter {
+    margin: 0;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  header {
+    top: max(4px, env(safe-area-inset-top));
+  }
+  .brand h1 {
+    font-size: 18px;
+  }
+  .brand span,
+  .controls,
+  .rail,
+  .chapter i,
+  .print p,
+  .print small,
+  .stub small {
+    display: none;
+  }
+  .notebook {
+    height: 39px;
+  }
+  .compass {
+    width: 63px;
+    bottom: var(--bottom-gap);
+  }
+  .tools {
+    bottom: var(--bottom-gap);
+    gap: 4px;
+  }
+  footer {
+    bottom: max(5px, env(safe-area-inset-bottom));
+  }
+  .chapter {
+    font-size: 12px;
+  }
+  .goal {
+    font-size: 16px;
+    margin: 0 auto;
+    min-height: 31px;
+  }
+  .pin {
+    min-width: 46px;
+    padding: 1px 6px;
+    font-size: 12px;
+    min-height: 32px;
+  }
+  .pin .script {
+    height: 16px;
+    max-width: 80px;
+  }
+  .paper {
+    width: min(455px, 75vw);
+    padding: 14px 18px 16px;
+    right: var(--right-gap);
+    transform: translateY(-50%);
+  }
+  .paper > .spread:first-child {
+    top: -14px;
+  }
+  .paper h2 {
+    font-size: 21px;
+  }
+  .print,
+  .aligning .print {
+    display: block;
+    left: var(--left-gap);
+    transform: none;
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%);
+    padding: 10px;
+    width: min(205px, 31vw);
+  }
+  .print .row {
+    gap: 2px;
+  }
+  .print button[data-a='align'] {
+    font-size: 12px;
+  }
+  .stub {
+    left: var(--left-gap);
+    top: 60px;
+    transform: none;
+    max-width: 150px;
+  }
+  .stub .link {
+    font-size: 12px;
+  }
+  .endingButtons ~ .goal {
+    display: none;
+  }
+}

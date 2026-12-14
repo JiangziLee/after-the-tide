@@ -85,16 +85,41 @@ function startWorld() {
 }
 const worldView = startWorld()
 const guide = () => s.step === FINAL && !s.aligned && !panel
-let pins: { el: HTMLElement; p: Place }[] = []
+let pins: { el: HTMLElement; p: Place; width?: number }[] = []
+window.addEventListener('resize', () => {
+  for (const pin of pins) pin.width = undefined
+})
 function draw() {
   const needle = $('#needle')
   if (needle) needle.style.transform = `rotate(${-worldView.angle}rad)`
   if (panel || sailing) return
-  for (const { el, p } of pins) {
+  const compact = innerWidth < 700
+  const placed: { x: number; y: number; width: number }[] = []
+  for (const pin of pins) {
+    const { el, p } = pin
     const { x, y } = worldView.project(p)
-    el.hidden = x < 0 || x > innerWidth || y < 15 || y > innerHeight + 15
-    el.style.left = Math.round(Math.max(73, Math.min(innerWidth - 73, x))) + 'px'
-    el.style.top = Math.round(Math.max(79, y - 5)) + 'px'
+    const hidden = x < 0 || x > innerWidth || y < 15 || y > innerHeight + 15
+    if (el.hidden !== hidden) el.hidden = hidden
+    if (hidden) continue
+    const width = compact ? (pin.width ??= el.offsetWidth) : 130
+    const left = Math.round(Math.max(width / 2 + 7, Math.min(innerWidth - width / 2 - 7, x)))
+    let top = Math.round(Math.max(innerHeight < 500 ? 57 : 83, y - 5))
+    if (compact) {
+      // A ship stamp can be narrower than its label, especially on the northern coast.
+      for (let n = 0; n < placed.length; n++) {
+        if (
+          !placed.some(
+            (q) => Math.abs(q.x - left) < (width + q.width) / 2 + 4 && Math.abs(q.y - top) < 41,
+          )
+        )
+          break
+        top += 43
+      }
+      placed.push({ x: left, y: top, width })
+    }
+    if (compact) el.classList.toggle('below', top > y + 30)
+    el.style.left = left + 'px'
+    el.style.top = top + 'px'
   }
   if (guide()) {
     const ok = worldView.near,
@@ -181,6 +206,7 @@ function renderHUD() {
   pins = []
   markers.innerHTML = ''
   document.body.classList.toggle('blocked', !!panel)
+  document.body.classList.toggle('aligning', guide())
   if (panel) {
     hud.innerHTML = ''
     return
@@ -198,7 +224,7 @@ function renderHUD() {
         .join('')
   hud.innerHTML = `<header><div class="brand">${logo}<div><h1>潮汐之后</h1><span>THE LAST FERRY</span></div></div>
  <nav>${round('sound', s.muted ? 'mute' : 'sound', s.muted ? '开启环境声' : '关闭环境声')}${round('help', 'help', '调查指南')}
- ${button('index', icon('ship') + '航程', 'voyages', '调查航程')}${button('notes', icon('book') + '田野笔记' + `<b>${known(s).length}/18</b>`, 'notebook')}</nav></header>
+ ${button('index', icon('ship') + '航程', 'voyages', '调查航程')}${button('notes', icon('book') + '<span>田野笔记</span>' + `<b>${known(s).length}/18</b>`, 'notebook', '田野笔记')}</nav></header>
  ${compass()}
  <div class="tools">${button('all', '全图', 'round', '俯瞰全部岛屿')}${round('in', 'plus', '放大')}${round('out', 'minus', '缩小')}${round('reset', 'focus', '回到本次调查')}</div>
  ${
@@ -215,7 +241,7 @@ function renderHUD() {
      : `<div class="rail">${rail}</div><div class="chapter"><i></i>${number(n + 1)}　·　${current().title}<i></i></div>`
  }
  ${button('goal', objective + (missing(s) && !guide() ? `<small>${s.visited[n].length} / ${clues(s).length}</small>` : ''), 'goal')}
- <div class="controls">${n === 0 ? '拖动旋转　·　滚轮缩放　·　点击铭牌' : done(s) ? '松影群岛　·　NARA' : diary[chapter(n)] + '　/　点任务查线索'}</div></footer>`
+ <div class="controls">${n === 0 ? (navigator.maxTouchPoints ? '单指旋转 · 双指缩放或平移 · 轻点铭牌' : '拖动旋转　·　滚轮缩放　·　点击铭牌') : done(s) ? '松影群岛　·　NARA' : diary[chapter(n)] + '　/　点任务查线索'}</div></footer>`
   draw()
 }
 function lex(r: Root) {
@@ -392,7 +418,7 @@ function page(p: Panel): [string, string] {
       return [
         '调查员手册',
         `<p>渡船站的一张铜牌丢了地名。循着照片、口信和航标，找回它通往的村庄。</p>
- <h3>调查海图</h3><p>拖动旋转，滚轮缩放。按住 Shift 拖动或右键拖动平移。全图可看整片海域，点罗盘回到任务地点。点击下方任务追踪下一条线索。Esc 返回。</p>
+ <h3>调查海图</h3><p>触屏上单指拖动旋转，双指捏合缩放，两指一起拖动平移。鼠标拖动旋转，滚轮缩放，按住 Shift 或右键拖动平移。全图可看整片海域，点罗盘回到任务地点。点击下方任务追踪下一条线索。Esc 返回。</p>
  <p>点铭牌调查，点刻字或扬声器试听本地合成音。环境音单独开关。所有声音都配有可读线索。点空格再选字，可以改写。</p>
  <small>${saved ? '调查自动保存在当前浏览器。' : '浏览器未允许存档。'}</small>${action('close', '继续调查')}${button('restart', '重新开始', 'link')}`,
       ]
@@ -558,7 +584,9 @@ document.addEventListener('click', (e) => {
   }
   switch (a) {
     case 'visit':
-      return visit(v as Place)
+      // The chart handles physical taps on pointerup. Keep keyboard activation.
+      if (e.detail === 0) return visit(v as Place)
+      return
     case 'close':
       return open(previous)
     case 'goal':
